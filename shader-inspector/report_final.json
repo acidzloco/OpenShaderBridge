@@ -1,22 +1,23 @@
 {
   "target": "fixtures",
   "files_scanned": 17,
-  "total_issues": 220,
+  "files_skipped": 0,
+  "total_issues": 223,
   "issues_by_severity": {
-    "CRITICAL": 148,
-    "WARNING": 52,
-    "INFO": 20
+    "WARNING": 144,
+    "CRITICAL": 40,
+    "INFO": 39
   },
   "issues_by_category": {
-    "vrs": 11,
-    "workgraph": 5,
-    "wave": 69,
-    "bindless": 8,
-    "dxr": 61,
     "sampler_feedback": 2,
+    "mesh": 22,
     "precision": 20,
-    "mesh": 24,
-    "sm66": 20
+    "workgraph": 5,
+    "bindless": 8,
+    "dxr": 66,
+    "sm66": 20,
+    "wave": 69,
+    "vrs": 11
   },
   "files": [
     {
@@ -28,9 +29,9 @@
           "column": 3,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         },
         {
@@ -39,9 +40,9 @@
           "column": 34,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         },
         {
@@ -50,9 +51,9 @@
           "column": 41,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         },
         {
@@ -61,9 +62,9 @@
           "column": 3,
           "rule": "resourcedescriptorheap",
           "feature_name": "Descriptor Heap Indexing",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "ResourceDescriptorHeap",
-          "pascal_fix": "Limited to Tier 1; avoid dynamic non-uniform indexing in hot paths",
+          "pascal_fix": "Pascal supports Tier 3 bindless; limited only by root signature layout",
           "category": "bindless"
         },
         {
@@ -72,9 +73,9 @@
           "column": 1,
           "rule": "resourcedescriptorheap",
           "feature_name": "Descriptor Heap Indexing",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "ResourceDescriptorHeap",
-          "pascal_fix": "Limited to Tier 1; avoid dynamic non-uniform indexing in hot paths",
+          "pascal_fix": "Pascal supports Tier 3 bindless; limited only by root signature layout",
           "category": "bindless"
         },
         {
@@ -83,9 +84,9 @@
           "column": 23,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         },
         {
@@ -94,9 +95,9 @@
           "column": 1,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -105,9 +106,9 @@
           "column": 1,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -116,9 +117,9 @@
           "column": 39,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         }
       ],
@@ -131,7 +132,7 @@
           "file": "fixtures\\case_sensitivity_test.dxil.txt",
           "line": 3,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "wavesize(64)",
@@ -142,7 +143,7 @@
           "file": "fixtures\\case_sensitivity_test.dxil.txt",
           "line": 4,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WAVESIZE(64)",
@@ -153,7 +154,7 @@
           "file": "fixtures\\case_sensitivity_test.dxil.txt",
           "line": 5,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -164,7 +165,7 @@
           "file": "fixtures\\case_sensitivity_test.dxil.txt",
           "line": 6,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "wAvEsIzE(64)",
@@ -177,9 +178,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.wavereadlaneat",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -188,9 +189,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "DX.OP.WAVEREADLANEAT",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -199,9 +200,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "Dx.Op.WaveReadLaneAt",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -210,9 +211,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "traceray",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -221,9 +222,9 @@
           "column": 1,
           "rule": "optraceraykhr",
           "feature_name": "Vulkan OpTraceRayKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "optraceraykhr",
-          "pascal_fix": "No HW RT; use screen-space fallback",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW RT; use screen-space fallback",
           "category": "dxr"
         },
         {
@@ -232,9 +233,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TRACERAY",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -243,9 +244,9 @@
           "column": 1,
           "rule": "optraceraykhr",
           "feature_name": "Vulkan OpTraceRayKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OPTRACERAYKHR",
-          "pascal_fix": "No HW RT; use screen-space fallback",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW RT; use screen-space fallback",
           "category": "dxr"
         },
         {
@@ -254,9 +255,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -265,9 +266,9 @@
           "column": 1,
           "rule": "optraceraykhr",
           "feature_name": "Vulkan OpTraceRayKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpTraceRayKHR",
-          "pascal_fix": "No HW RT; use screen-space fallback",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW RT; use screen-space fallback",
           "category": "dxr"
         },
         {
@@ -276,9 +277,9 @@
           "column": 1,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "opgroupnonuniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -287,9 +288,9 @@
           "column": 1,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OPGROUPNONUNIFORM",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -298,9 +299,9 @@
           "column": 1,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -386,9 +387,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -397,9 +398,9 @@
           "column": 1,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -408,9 +409,9 @@
           "column": 5,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -419,9 +420,9 @@
           "column": 3,
           "rule": "reporthit",
           "feature_name": "DXR ReportHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "ReportHit",
-          "pascal_fix": "Move hit logic to closest-hit equivalent or screen-space approximation",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; move hit logic to closest-hit equivalent or screen-space approximation",
           "category": "dxr"
         },
         {
@@ -430,9 +431,9 @@
           "column": 1,
           "rule": "reporthit",
           "feature_name": "DXR ReportHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "ReportHit",
-          "pascal_fix": "Move hit logic to closest-hit equivalent or screen-space approximation",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; move hit logic to closest-hit equivalent or screen-space approximation",
           "category": "dxr"
         },
         {
@@ -441,9 +442,9 @@
           "column": 3,
           "rule": "ignorehit",
           "feature_name": "DXR IgnoreHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "IgnoreHit",
-          "pascal_fix": "Not applicable; filter geometry in acceleration structure build or CPU-side",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; filter geometry in acceleration structure build or CPU-side",
           "category": "dxr"
         },
         {
@@ -452,9 +453,9 @@
           "column": 1,
           "rule": "ignorehit",
           "feature_name": "DXR IgnoreHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "IgnoreHit",
-          "pascal_fix": "Not applicable; filter geometry in acceleration structure build or CPU-side",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; filter geometry in acceleration structure build or CPU-side",
           "category": "dxr"
         },
         {
@@ -463,9 +464,9 @@
           "column": 3,
           "rule": "callshader",
           "feature_name": "DXR CallShader (Callable Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "CallShader",
-          "pascal_fix": "Inline callable logic or use function calls; no shader table on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; inline callable logic or use function calls; no shader table on Pascal",
           "category": "dxr"
         },
         {
@@ -474,9 +475,9 @@
           "column": 1,
           "rule": "callshader",
           "feature_name": "DXR CallShader (Callable Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "CallShader",
-          "pascal_fix": "Inline callable logic or use function calls; no shader table on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; inline callable logic or use function calls; no shader table on Pascal",
           "category": "dxr"
         },
         {
@@ -485,9 +486,9 @@
           "column": 3,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -496,9 +497,9 @@
           "column": 1,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -507,9 +508,9 @@
           "column": 10,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -518,9 +519,9 @@
           "column": 1,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "rayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -529,9 +530,9 @@
           "column": 5,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "rayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -540,9 +541,9 @@
           "column": 27,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "rayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -551,9 +552,9 @@
           "column": 15,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "rayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -562,9 +563,9 @@
           "column": 1,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -573,9 +574,9 @@
           "column": 1,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -584,9 +585,9 @@
           "column": 1,
           "rule": "raytracing pipeline",
           "feature_name": "Ray Tracing Pipeline State Object",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "raytracing pipeline",
-          "pascal_fix": "Not supported; use graphics/compute pipeline with fallback shaders",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; not supported; use graphics/compute pipeline with fallback shaders",
           "category": "dxr"
         }
       ],
@@ -719,17 +720,6 @@
         {
           "file": "fixtures\\mesh_shader_basic.dxil.txt",
           "line": 27,
-          "column": 3,
-          "rule": "primitiveid",
-          "feature_name": "Mesh/Amplification Shader PrimitiveID",
-          "severity": "critical",
-          "matched_text": "PrimitiveID",
-          "pascal_fix": "Compute in vertex shader via (instanceID * vertexCount + vertexID) / 3 for triangles",
-          "category": "mesh"
-        },
-        {
-          "file": "fixtures\\mesh_shader_basic.dxil.txt",
-          "line": 27,
           "column": 24,
           "rule": "mesh shader",
           "feature_name": "Mesh Shader Stage Declaration",
@@ -737,20 +727,9 @@
           "matched_text": "mesh shader",
           "pascal_fix": "Rewrite as Vertex Shader + optional Geometry Shader for amplification",
           "category": "mesh"
-        },
-        {
-          "file": "fixtures\\mesh_shader_basic.dxil.txt",
-          "line": 28,
-          "column": 15,
-          "rule": "primitiveid",
-          "feature_name": "Mesh/Amplification Shader PrimitiveID",
-          "severity": "critical",
-          "matched_text": "PrimitiveID",
-          "pascal_fix": "Compute in vertex shader via (instanceID * vertexCount + vertexID) / 3 for triangles",
-          "category": "mesh"
         }
       ],
-      "issue_count": 14
+      "issue_count": 12
     },
     {
       "file": "fixtures\\mixed_modern_shader.dxil.txt",
@@ -759,7 +738,7 @@
           "file": "fixtures\\mixed_modern_shader.dxil.txt",
           "line": 7,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -772,9 +751,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.waveReadLaneAt",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -838,9 +817,9 @@
           "column": 1,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -849,9 +828,9 @@
           "column": 1,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -948,9 +927,9 @@
           "column": 26,
           "rule": "nonuniformresourceindex",
           "feature_name": "Non-Uniform Resource Indexing (Bindless)",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "NonUniformResourceIndex",
-          "pascal_fix": "Pascal Tier 1 bindless only; use uniform indices or root descriptor tables",
+          "pascal_fix": "Pascal supports Tier 3 bindless (ResourceBindingTier = Tier_3); verify uniform index usage for compat",
           "category": "bindless"
         },
         {
@@ -1340,9 +1319,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1362,9 +1341,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1373,9 +1352,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1384,9 +1363,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1395,9 +1374,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1406,9 +1385,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1417,9 +1396,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1428,9 +1407,9 @@
           "column": 6,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1439,9 +1418,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1450,9 +1429,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1461,9 +1440,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1472,9 +1451,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1483,9 +1462,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1494,9 +1473,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1505,9 +1484,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1516,9 +1495,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1527,9 +1506,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1538,9 +1517,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1549,9 +1528,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1560,9 +1539,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1571,9 +1550,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1582,9 +1561,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1593,9 +1572,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1604,9 +1583,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1615,9 +1594,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1626,9 +1605,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1637,9 +1616,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1648,9 +1627,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1659,9 +1638,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1670,9 +1649,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1681,9 +1660,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1692,9 +1671,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1703,9 +1682,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1714,9 +1693,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1725,9 +1704,9 @@
           "column": 7,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         },
         {
@@ -1786,9 +1765,9 @@
           "column": 12,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1797,9 +1776,9 @@
           "column": 20,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1808,9 +1787,9 @@
           "column": 12,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -1819,9 +1798,9 @@
           "column": 6,
           "rule": "optypeaccelerationstructurekhr",
           "feature_name": "Vulkan Acceleration Structure Type",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpTypeAccelerationStructureKHR",
-          "pascal_fix": "No HW AS support on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW AS support on Pascal",
           "category": "dxr"
         },
         {
@@ -1830,9 +1809,9 @@
           "column": 20,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -1841,9 +1820,9 @@
           "column": 3,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1852,9 +1831,9 @@
           "column": 1,
           "rule": "oprayquery",
           "feature_name": "Vulkan RayQuery Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpRayQuery",
-          "pascal_fix": "No inline RT; replace with ray marching",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no inline RT; replace with ray marching",
           "category": "dxr"
         },
         {
@@ -1863,9 +1842,9 @@
           "column": 3,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1874,9 +1853,9 @@
           "column": 1,
           "rule": "oprayquery",
           "feature_name": "Vulkan RayQuery Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpRayQuery",
-          "pascal_fix": "No inline RT; replace with ray marching",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no inline RT; replace with ray marching",
           "category": "dxr"
         },
         {
@@ -1885,9 +1864,9 @@
           "column": 8,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1896,9 +1875,9 @@
           "column": 6,
           "rule": "oprayquery",
           "feature_name": "Vulkan RayQuery Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpRayQuery",
-          "pascal_fix": "No inline RT; replace with ray marching",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no inline RT; replace with ray marching",
           "category": "dxr"
         },
         {
@@ -1907,9 +1886,9 @@
           "column": 12,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1918,9 +1897,9 @@
           "column": 10,
           "rule": "oprayquery",
           "feature_name": "Vulkan RayQuery Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpRayQuery",
-          "pascal_fix": "No inline RT; replace with ray marching",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no inline RT; replace with ray marching",
           "category": "dxr"
         },
         {
@@ -1929,9 +1908,9 @@
           "column": 12,
           "rule": "rayquery",
           "feature_name": "DXR 1.1 RayQuery Inline Ray Tracing",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "RayQuery",
-          "pascal_fix": "Replace with screen-space ray marching or pre-baked distance fields",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; replace with screen-space ray marching or pre-baked distance fields",
           "category": "dxr"
         },
         {
@@ -1940,9 +1919,64 @@
           "column": 10,
           "rule": "oprayquery",
           "feature_name": "Vulkan RayQuery Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpRayQuery",
-          "pascal_fix": "No inline RT; replace with ray marching",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no inline RT; replace with ray marching",
+          "category": "dxr"
+        },
+        {
+          "file": "fixtures\\spirv_vulkan_raytrace.spv.txt",
+          "line": 37,
+          "column": 1,
+          "rule": "opentrypoint.*(raygenerationkhr|misskhr|closesthitkhr|anyhitkhr|intersectionkhr)",
+          "feature_name": "Vulkan RT Pipeline Stages",
+          "severity": "warning",
+          "matched_text": "OpEntryPoint RayGenerationKHR",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no RT pipeline; use graphics/compute",
+          "category": "dxr"
+        },
+        {
+          "file": "fixtures\\spirv_vulkan_raytrace.spv.txt",
+          "line": 38,
+          "column": 1,
+          "rule": "opentrypoint.*(raygenerationkhr|misskhr|closesthitkhr|anyhitkhr|intersectionkhr)",
+          "feature_name": "Vulkan RT Pipeline Stages",
+          "severity": "warning",
+          "matched_text": "OpEntryPoint MissKHR",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no RT pipeline; use graphics/compute",
+          "category": "dxr"
+        },
+        {
+          "file": "fixtures\\spirv_vulkan_raytrace.spv.txt",
+          "line": 39,
+          "column": 1,
+          "rule": "opentrypoint.*(raygenerationkhr|misskhr|closesthitkhr|anyhitkhr|intersectionkhr)",
+          "feature_name": "Vulkan RT Pipeline Stages",
+          "severity": "warning",
+          "matched_text": "OpEntryPoint ClosestHitKHR",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no RT pipeline; use graphics/compute",
+          "category": "dxr"
+        },
+        {
+          "file": "fixtures\\spirv_vulkan_raytrace.spv.txt",
+          "line": 40,
+          "column": 1,
+          "rule": "opentrypoint.*(raygenerationkhr|misskhr|closesthitkhr|anyhitkhr|intersectionkhr)",
+          "feature_name": "Vulkan RT Pipeline Stages",
+          "severity": "warning",
+          "matched_text": "OpEntryPoint AnyHitKHR",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no RT pipeline; use graphics/compute",
+          "category": "dxr"
+        },
+        {
+          "file": "fixtures\\spirv_vulkan_raytrace.spv.txt",
+          "line": 41,
+          "column": 1,
+          "rule": "opentrypoint.*(raygenerationkhr|misskhr|closesthitkhr|anyhitkhr|intersectionkhr)",
+          "feature_name": "Vulkan RT Pipeline Stages",
+          "severity": "warning",
+          "matched_text": "OpEntryPoint IntersectionKHR",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no RT pipeline; use graphics/compute",
           "category": "dxr"
         },
         {
@@ -1951,9 +1985,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -1962,9 +1996,9 @@
           "column": 3,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -1973,9 +2007,9 @@
           "column": 1,
           "rule": "optraceraykhr",
           "feature_name": "Vulkan OpTraceRayKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpTraceRayKHR",
-          "pascal_fix": "No HW RT; use screen-space fallback",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW RT; use screen-space fallback",
           "category": "dxr"
         },
         {
@@ -1984,9 +2018,9 @@
           "column": 3,
           "rule": "reporthit",
           "feature_name": "DXR ReportHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "ReportHit",
-          "pascal_fix": "Move hit logic to closest-hit equivalent or screen-space approximation",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; move hit logic to closest-hit equivalent or screen-space approximation",
           "category": "dxr"
         },
         {
@@ -1995,9 +2029,9 @@
           "column": 15,
           "rule": "ignorehit",
           "feature_name": "DXR IgnoreHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "IgnoreHit",
-          "pascal_fix": "Not applicable; filter geometry in acceleration structure build or CPU-side",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; filter geometry in acceleration structure build or CPU-side",
           "category": "dxr"
         },
         {
@@ -2006,9 +2040,9 @@
           "column": 3,
           "rule": "reporthit",
           "feature_name": "DXR ReportHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "ReportHit",
-          "pascal_fix": "Move hit logic to closest-hit equivalent or screen-space approximation",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; move hit logic to closest-hit equivalent or screen-space approximation",
           "category": "dxr"
         },
         {
@@ -2017,9 +2051,9 @@
           "column": 1,
           "rule": "opreporthitkhr",
           "feature_name": "Vulkan OpReportHitKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpReportHitKHR",
-          "pascal_fix": "No any-hit shader on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no any-hit shader on Pascal",
           "category": "dxr"
         },
         {
@@ -2028,9 +2062,9 @@
           "column": 3,
           "rule": "ignorehit",
           "feature_name": "DXR IgnoreHit (Any-Hit Shader)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "IgnoreHit",
-          "pascal_fix": "Not applicable; filter geometry in acceleration structure build or CPU-side",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; filter geometry in acceleration structure build or CPU-side",
           "category": "dxr"
         },
         {
@@ -2039,9 +2073,9 @@
           "column": 1,
           "rule": "opignorehitkhr",
           "feature_name": "Vulkan OpIgnoreHitKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpIgnoreHitKHR",
-          "pascal_fix": "No any-hit shader on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no any-hit shader on Pascal",
           "category": "dxr"
         },
         {
@@ -2050,9 +2084,9 @@
           "column": 1,
           "rule": "opexecutecallablekhr",
           "feature_name": "Vulkan OpExecuteCallableKHR",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpExecuteCallableKHR",
-          "pascal_fix": "No callable shaders on Pascal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no callable shaders on Pascal",
           "category": "dxr"
         },
         {
@@ -2061,9 +2095,9 @@
           "column": 8,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -2072,9 +2106,9 @@
           "column": 1,
           "rule": "opbuildaccelerationstructurekhr",
           "feature_name": "Vulkan AS Build",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpBuildAccelerationStructureKHR",
-          "pascal_fix": "No HW BVH build; CPU-side only",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH build; CPU-side only",
           "category": "dxr"
         },
         {
@@ -2122,7 +2156,7 @@
           "category": "mesh"
         }
       ],
-      "issue_count": 32
+      "issue_count": 37
     },
     {
       "file": "fixtures\\vrs_shading_rate.dxil.txt",
@@ -2225,7 +2259,7 @@
           "file": "fixtures\\wave64_basic.dxil.txt",
           "line": 2,
           "column": 33,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -2236,7 +2270,7 @@
           "file": "fixtures\\wave64_basic.dxil.txt",
           "line": 13,
           "column": 10,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -2247,7 +2281,7 @@
           "file": "fixtures\\wave64_basic.dxil.txt",
           "line": 14,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -2260,9 +2294,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.waveReadLaneAt",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -2271,9 +2305,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlanefirst",
           "feature_name": "WaveReadLaneFirst Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.waveReadLaneFirst",
-          "pascal_fix": "Broadcast lane 0 value via shared memory or WaveGetLaneIndex == 0 predicate",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -2282,9 +2316,9 @@
           "column": 1,
           "rule": "dx.op.waveactiveallequal",
           "feature_name": "WaveActiveAllEqual Intrinsic",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "dx.op.waveActiveAllEqual",
-          "pascal_fix": "Emulate via shared memory reduction across warp; check all lanes equal",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         }
       ],
@@ -2299,9 +2333,9 @@
           "column": 6,
           "rule": "dx.op.waveactiveballot",
           "feature_name": "WaveActiveBallot Intrinsic",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "dx.op.waveActiveBallot",
-          "pascal_fix": "No native ballot; emulate via shared memory reduction",
+          "pascal_fix": "Emulated via shared memory on Pascal (Wave32 native); check for 64-lane assumption",
           "category": "wave"
         },
         {
@@ -2387,9 +2421,9 @@
           "column": 11,
           "rule": "dx.op.waveactivealltrue",
           "feature_name": "WaveActiveAllTrue Intrinsic",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "dx.op.waveActiveAllTrue",
-          "pascal_fix": "Emulate via shared memory AND reduction across warp",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -2398,16 +2432,16 @@
           "column": 11,
           "rule": "dx.op.waveactiveanytrue",
           "feature_name": "WaveActiveAnyTrue Intrinsic",
-          "severity": "warning",
+          "severity": "info",
           "matched_text": "dx.op.waveActiveAnyTrue",
-          "pascal_fix": "Emulate via shared memory OR reduction across warp",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
           "file": "fixtures\\wave_intrinsics_nested.dxil.txt",
           "line": 35,
           "column": 3,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
           "matched_text": "WaveSize(64)",
@@ -2420,9 +2454,9 @@
           "column": 7,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.waveReadLaneAt",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         }
       ],
@@ -2435,10 +2469,10 @@
           "file": "fixtures\\whitespace_test.dxil.txt",
           "line": 3,
           "column": 1,
-          "rule": "wavesize(64)",
+          "rule": "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)",
           "feature_name": "AMD RDNA Wave64 Execution",
           "severity": "critical",
-          "matched_text": "WaveSize ( 6",
+          "matched_text": "WaveSize ( 64 )",
           "pascal_fix": "Rewrite threadgroup shared memory indexing for NVIDIA Wave32; use WaveGetLaneIndex/WaveGetLaneCount",
           "category": "wave"
         },
@@ -2448,9 +2482,9 @@
           "column": 1,
           "rule": "dx.op.wavereadlaneat",
           "feature_name": "WaveReadLaneAt Intrinsic",
-          "severity": "critical",
+          "severity": "info",
           "matched_text": "dx.op.waveReadLaneAt",
-          "pascal_fix": "Replace with shuffle-based cross-lane read using GroupMemoryBarrierWithGroupSync + shared memory",
+          "pascal_fix": "Supported on Pascal (Wave32); verify no 64-lane assumption",
           "category": "wave"
         },
         {
@@ -2459,9 +2493,9 @@
           "column": 1,
           "rule": "traceray",
           "feature_name": "Hardware Ray Tracing (DXR) TraceRay",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "TraceRay",
-          "pascal_fix": "Stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; stub ray query or route to screen-space / shadow-map fallback pass; no BVH traversal",
           "category": "dxr"
         },
         {
@@ -2470,9 +2504,9 @@
           "column": 16,
           "rule": "accelerationstructure",
           "feature_name": "DXR Acceleration Structure (BLAS/TLAS)",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "AccelerationStructure",
-          "pascal_fix": "No HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
+          "pascal_fix": "RaytracingTier 1.0 driver fallback runs slowly on Pascal; no HW BVH; use CPU-built BVH or spatial hash grid in compute shader",
           "category": "dxr"
         },
         {
@@ -2481,9 +2515,9 @@
           "column": 1,
           "rule": "opgroupnonuniform",
           "feature_name": "Vulkan Subgroup Non-Uniform Ops",
-          "severity": "critical",
+          "severity": "warning",
           "matched_text": "OpGroupNonUniform",
-          "pascal_fix": "No subgroup support on Pascal; emulate via shared memory",
+          "pascal_fix": "No native subgroup support on Pascal; emulate via shared memory",
           "category": "wave"
         }
       ],

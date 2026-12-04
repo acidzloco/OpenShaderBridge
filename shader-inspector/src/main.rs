@@ -210,13 +210,14 @@ fn main() -> Result<()> {
 fn build_rules() -> Vec<CompatibilityRule> {
     vec![
         // Wave Intrinsics - Wave64 (AMD RDNA) - CRITICAL for Pascal
+        // Matches: wavesize(64), wavesize=64, WaveSize=64 (dxc -Fc output), wavesize 64
         CompatibilityRule {
-            pattern: "wavesize(64)".to_string(),
+            pattern: "wavesize\\s*[=:]\\s*64|WaveSize\\s*[=:]\\s*64|wavesize\\s*\\(\\s*64\\s*\\)|WaveSize\\s*\\(\\s*64\\s*\\)".to_string(),
             feature_name: "AMD RDNA Wave64 Execution".to_string(),
             severity: Severity::Critical,
             pascal_fix: "Rewrite threadgroup shared memory indexing for NVIDIA Wave32; use WaveGetLaneIndex/WaveGetLaneCount".to_string(),
             category: "wave".to_string(),
-            is_regex: false,
+            is_regex: true,
         },
         // Wave32 ops SUPPORTED on Pascal (GTX 1080 Ti has WaveOps = SUPPORTED, 32 lanes) - downgrade to Info/Warning
         CompatibilityRule {
@@ -331,14 +332,6 @@ fn build_rules() -> Vec<CompatibilityRule> {
             feature_name: "Mesh Shader Output Count Control".to_string(),
             severity: Severity::Critical,
             pascal_fix: "Not applicable on Pascal; vertex count determined by IA index buffer".to_string(),
-            category: "mesh".to_string(),
-            is_regex: false,
-        },
-        CompatibilityRule {
-            pattern: "primitiveid".to_string(),
-            feature_name: "Mesh/Amplification Shader PrimitiveID".to_string(),
-            severity: Severity::Critical,
-            pascal_fix: "Compute in vertex shader via (instanceID * vertexCount + vertexID) / 3 for triangles".to_string(),
             category: "mesh".to_string(),
             is_regex: false,
         },
@@ -761,6 +754,7 @@ fn scan_file(
 
     for (line_num, line) in content.lines().enumerate() {
         let normalized_line = normalize_line(line);
+        let line_lower = line.to_ascii_lowercase();
 
         for (rule_idx, rule) in rules.iter().enumerate() {
             let category_match = category_filter.map_or(true, |cat| rule.category == cat || cat == "all");
@@ -771,9 +765,9 @@ fn scan_file(
             }
 
             let matched = if rule.is_regex {
-                // Use compiled regex for regex rules
+                // For regex rules, run on the original line (lowercase) for accurate positions
                 if let Some(re) = compiled_regexes.get(&rule_idx) {
-                    if let Some(m) = re.find(&normalized_line) {
+                    if let Some(m) = re.find(&line_lower) {
                         Some((m.start(), m.end()))
                     } else {
                         None
@@ -786,15 +780,38 @@ fn scan_file(
                 normalized_line.find(&rule.pattern.to_ascii_lowercase()).map(|start| (start, start + rule.pattern.len()))
             };
 
-            if let Some((_start, end)) = matched {
-                // Find original column for reporting (approximate)
-                let col = line.to_ascii_lowercase().find(&rule.pattern.to_ascii_lowercase()).unwrap_or(0);
-                // Use safe char-boundary slicing to avoid panic on indented lines
-                let matched_text = if end <= line.len() {
-                    line[col..end].to_string()
+            if let Some((start, end)) = matched {
+                // For regex: start/end are positions in line_lower (same byte indices as original line for ASCII)
+                // For literal: start/end are positions in normalized_line, need to map to original
+                let (col, matched_text) = if rule.is_regex {
+                    // Regex matched on line_lower, which has same byte indices as line for ASCII
+                    // Extract from original line at those byte positions, ensuring char boundaries
+                    let mut start_idx = start;
+                    while start_idx < line.len() && !line.is_char_boundary(start_idx) {
+                        start_idx += 1;
+                    }
+                    let mut end_idx = end.min(line.len());
+                    while end_idx > start_idx && !line.is_char_boundary(end_idx) {
+                        end_idx -= 1;
+                    }
+                    (start, line[start_idx..end_idx].to_string())
                 } else {
-                    line[col..].to_string()
+                    // Literal matched on normalized_line; find approximate position in original
+                    let col = line_lower.find(&rule.pattern.to_ascii_lowercase()).unwrap_or(0);
+                    // Use pattern length as approximation
+                    let match_len = rule.pattern.len();
+                    let slice_end = (col + match_len).min(line.len());
+                    let mut start_idx = col;
+                    while start_idx < line.len() && !line.is_char_boundary(start_idx) {
+                        start_idx += 1;
+                    }
+                    let mut end_idx = slice_end;
+                    while end_idx > start_idx && !line.is_char_boundary(end_idx) {
+                        end_idx -= 1;
+                    }
+                    (col, line[start_idx..end_idx].to_string())
                 };
+
                 issues.push(Issue {
                     file: file_path.display().to_string(),
                     line: line_num + 1,

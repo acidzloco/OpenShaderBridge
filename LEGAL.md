@@ -9,8 +9,11 @@
 - Copyrighted HLSL shader bytecode or disassembly
 - Proprietary NVIDIA/AMD/Intel GPU documentation beyond public specifications
 - Any third-party licensed code, assets, or data
+- Zero proprietary console SDK source or copyrighted game assets
 
 All code was written from **publicly available specifications only**:
+
+**Uses publicly redistributable Windows SDK / MinGW-w64 headers and the OS shader compiler (dxc.exe); zero proprietary console SDK source or copyrighted game assets.**
 - [DirectX 12 Specification](https://microsoft.github.io/DirectX-Specs/d3d/)
 - [D3D12 Reference (Microsoft Learn)](https://learn.microsoft.com/en-us/windows/win32/direct3d12/)
 - [SPIR-V Specification](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html)

@@ -12,9 +12,11 @@ OpenShaderBridge is a three-milestone project that validates DirectX 12 compatib
 
 | Milestone | Component | Language | Status |
 |-----------|-----------|----------|--------|
-| 1 | **shader-inspector** | Rust | ✅ Complete |
+| 1 | **shader-inspector** | Rust | 🟡 Beta |
 | 2 | **syscall-stubs** | C++20 | ✅ Complete |
 | 3 | **dx12-test-harness** | C++20 | ✅ Complete |
+
+> **Milestone 1 (shader-inspector) is Beta** — Full binary DXIL container parsing (Layer 1) not yet implemented; currently parses text disassembly only (`dxc -Fc` output, `.dxil.txt`, `.spv.txt`).
 
 ### 1. shader-inspector (Rust CLI)
 
@@ -168,7 +170,7 @@ cmake --build build
 
 ## Legal
 
-See [LEGAL.md](LEGAL.md) for clean-room compliance statement. No Microsoft SDK headers, no copyrighted shader bytecode, no proprietary binaries.
+See [LEGAL.md](LEGAL.md) for clean-room compliance statement. Uses publicly redistributable Windows SDK / MinGW-w64 headers and the OS shader compiler (dxc.exe); zero proprietary console SDK source or copyrighted game assets.
 
 ## License
 
