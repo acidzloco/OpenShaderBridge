@@ -1,0 +1,64 @@
+; SPIR-V Subgroup / Non-Uniform Operations - CRITICAL on Pascal
+; VK_KHR_shader_subgroup / VK_KHR_shader_non_uniform not supported on Pascal
+; All OpGroupNonUniform* and subgroup ops should be flagged
+
+OpExtInstImport "SPV_KHR_shader_subgroup"
+OpExtInstImport "SPV_KHR_ray_tracing"
+OpExtInstImport "SPV_KHR_shader_non_uniform"
+
+; Subgroup ballot operations
+%1 = OpTypeBool
+%2 = OpTypeInt 32 1
+%3 = OpGroupNonUniformElect %1
+%4 = OpGroupNonUniformAll %1 %predicate
+%5 = OpGroupNonUniformAny %1 %predicate
+%6 = OpGroupNonUniformAllEqual %1 %value
+%7 = OpGroupNonUniformBallot %2 %predicate
+%8 = OpGroupNonUniformInverseBallot %1 %value
+%9 = OpGroupNonUniformBallotBitExtract %1 %ballot %index
+%10 = OpGroupNonUniformBallotBitCount %2 %ballot
+%11 = OpGroupNonUniformBallotFindLSB %2 %ballot
+%12 = OpGroupNonUniformBallotFindMSB %2 %ballot
+
+; Subgroup broadcast / shuffle
+%13 = OpGroupNonUniformBroadcast %type %value %index
+%14 = OpGroupNonUniformBroadcastFirst %type %value
+%15 = OpGroupNonUniformShuffle %type %value %index
+%16 = OpGroupNonUniformShuffleXor %type %value %mask
+
+; Subgroup arithmetic (reduce/scan)
+%17 = OpGroupNonUniformIAdd %type %value
+%18 = OpGroupNonUniformFAdd %type %value
+%19 = OpGroupNonUniformIMul %type %value
+%20 = OpGroupNonUniformFMul %type %value
+%21 = OpGroupNonUniformSMin %type %value
+%22 = OpGroupNonUniformUMin %type %value
+%23 = OpGroupNonUniformFMin %type %value
+%24 = OpGroupNonUniformSMax %type %value
+%25 = OpGroupNonUniformUMax %type %value
+%26 = OpGroupNonUniformFMax %type %value
+%27 = OpGroupNonUniformBitwiseAnd %type %value
+%28 = OpGroupNonUniformBitwiseOr %type %value
+%29 = OpGroupNonUniformBitwiseXor %type %value
+%30 = OpGroupNonUniformLogicalAnd %1 %predicate
+%31 = OpGroupNonUniformLogicalOr %1 %predicate
+%32 = OpGroupNonUniformLogicalXor %1 %predicate
+
+; Subgroup quad operations
+%33 = OpGroupNonUniformQuadBroadcast %type %value %index
+%34 = OpGroupNonUniformQuadSwap %type %value %direction
+
+; Subgroup clustered operations
+%35 = OpGroupNonUniformClusteredIAdd %type %value %cluster_size
+%36 = OpGroupNonUniformClusteredFAdd %type %value %cluster_size
+
+; Ray tracing extension marker
+OpExtInstImport "SPV_KHR_ray_tracing"
+
+; Mesh shader extension marker
+OpExtInstImport "SPV_EXT_mesh_shader"
+
+; Non-uniform resource access (Vulkan bindless)
+%37 = OpTypeRuntimeArray %some_type
+%38 = OpAccessChain %ptr %base %dynamic_index
+%39 = OpNonUniform %ptr

@@ -1,0 +1,63 @@
+; SPIR-V style Vulkan ray tracing - CRITICAL on Pascal
+; VK_KHR_ray_tracing / VK_KHR_ray_query not supported
+
+; Ray tracing pipeline
+OpExtInstImport "GLSL.std.450"
+OpExtInstImport "SPV_KHR_ray_tracing"
+
+; Ray query (Vulkan inline ray tracing)
+%1 = OpTypeRayQueryKHR
+%2 = OpVariable %1 RayQueryKHR
+%3 = OpTypeAccelerationStructureKHR
+%4 = OpVariable %3 AccelerationStructure
+
+; Initialize ray query
+OpRayQueryInitializeKHR %2 %4 RayFlagsNoneKHR 0xFF %origin %tmin %dir %tmax
+
+; Execute ray query
+OpRayQueryProceedKHR %2
+
+; Check termination
+%5 = OpRayQueryGetIntersectionTypeKHR %2 %RayQueryCommittedIntersectionTriangleKHR
+OpSelectionMerge %merge None
+OpBranchConditional %5 %hit %miss
+
+%hit:
+    %6 = OpRayQueryGetIntersectionTriangleBarycentricsKHR %2 0
+    %7 = OpRayQueryGetIntersectionTriangleVertexPositionsKHR %2 0
+    OpBranch %merge
+
+%miss:
+    ; Miss handling
+    OpBranch %merge
+
+%merge:
+
+; Ray tracing pipeline stages
+OpEntryPoint RayGenerationKHR %rgen "rgen" %payload
+OpEntryPoint MissKHR %miss "miss"
+OpEntryPoint ClosestHitKHR %chit "chit" %payload %attributes
+OpEntryPoint AnyHitKHR %ahit "ahit" %payload %attributes
+OpEntryPoint IntersectionKHR %isec "isec" %payload %attributes
+
+; Shader binding table
+%8 = OpTypeShaderBindingTableKHR
+%9 = OpVariable %8 ShaderBindingTable
+
+; TraceRay in ray generation
+OpTraceRayKHR %9 0 0xFF 0 0 0 %origin %tmin %dir %tmax %payload
+
+; ReportHit / IgnoreHit in any-hit
+OpReportHitKHR 0.5 0 %attributes
+OpIgnoreHitKHR
+
+; Callable shader
+OpExecuteCallableKHR %callable %payload
+
+; Acceleration structure build
+OpBuildAccelerationStructureKHR %as_build_info
+
+; Mesh shader (Vulkan EXT_mesh_shader)
+OpExtInstImport "SPV_EXT_mesh_shader"
+OpEntryPoint MeshEXT %mesh "mesh"
+OpSetMeshOutputsEXT %mesh 3 0

@@ -1,0 +1,59 @@
+; DXR Ray Tracing - CRITICAL on Pascal (no HW RT)
+; All DXR intrinsics should be flagged
+
+; TraceRay - core ray tracing intrinsic
+TraceRay(
+    AccelerationStructure sceneBVH,
+    RAY_FLAG_NONE,
+    0xFF,                    // InstanceInclusionMask
+    0,                       // RayContributionToHitGroupIndex
+    0,                       // MultiplierForGeometryContributionToHitGroupIndex
+    0,                       // MissShaderIndex
+    rayOrigin,               // Origin
+    tMin,                    // TMin
+    rayDirection,            // Direction
+    tMax,                    // TMax
+    payload                  // RayPayload
+);
+
+; ReportHit in any-hit shader
+ReportHit(0.5, 0, hitAttributes);
+
+; IgnoreHit in any-hit shader
+IgnoreHit();
+
+; CallShader for callable shaders
+CallableShaderRecord callableRecord;
+CallShader(callableRecord, payload);
+
+; RayQuery inline ray tracing (DXR 1.1)
+RayQuery rayQuery;
+rayQuery.TraceRayInline(
+    sceneBVH,
+    RAY_FLAG_NONE,
+    0xFF,
+    rayOrigin,
+    tMin,
+    rayDirection,
+    tMax
+);
+
+if (rayQuery.CommittedStatus() == RAY_QUERY_COMMITTED_TRIANGLE_HIT) {
+    float3 barycentrics = rayQuery.CommittedBarycentrics();
+    float t = rayQuery.CommittedRayT();
+}
+
+; Acceleration structure declaration
+AccelerationStructure bottomLevelAS;
+AccelerationStructure topLevelAS;
+
+; Ray tracing pipeline state
+raytracing pipeline {
+    rayGenShader = RayGen();
+    missShader = Miss();
+    hitGroup = HitGroup(AnyHit(), ClosestHit());
+    callableShader = Callable();
+    maxRecursionDepth = 1;
+    maxPayloadSize = 32;
+    maxAttributeSize = 8;
+}

@@ -1,0 +1,28 @@
+; Mesh Shader basic test - CRITICAL on Pascal
+; No mesh shader support on GTX 1080 Ti (Feature Level 12_1)
+
+; Mesh shader entry point
+mesh shader main() {
+    // Set output primitive count
+    SetMeshOutputCounts(3, 0);  // 3 triangles, 0 amplification
+
+    // Per-vertex output
+    for (uint i = 0; i < 3; i++) {
+        meshVertices[i].position = float4(0.0, 0.0, 0.0, 1.0);
+        meshVertices[i].color = float4(1.0, 0.0, 0.0, 1.0);
+    }
+
+    // Primitive indices
+    primitiveIndices[0] = uint3(0, 1, 2);
+}
+
+; DispatchMesh call from amplification shader or compute
+DispatchMesh(1, 1, 1);
+
+; Amplification shader (also not supported)
+amplification shader amp_main() {
+    DispatchMesh(1, 1, 1);
+}
+
+; PrimitiveID usage in mesh shader
+uint primID = PrimitiveID();

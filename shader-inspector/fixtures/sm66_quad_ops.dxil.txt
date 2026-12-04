@@ -1,0 +1,37 @@
+; Shader Model 6.6+ Quad Operations - WARNING on Pascal
+; No native quad read/swap on Pascal
+
+; Quad read across 2x2 pixel quad
+float4 quadColor = QuadReadAcrossX(float4 color, 1);  // Read from X neighbor
+float4 quadColorY = QuadReadAcrossY(float4 color, 1); // Read from Y neighbor
+float4 quadColorDiag = QuadReadAcrossDiagonal(float4 color, 1); // Read diagonal
+
+; Quad swap
+float4 swappedX = QuadSwapX(float4 val, 1);
+float4 swappedY = QuadSwapY(float4 val, 1);
+
+; Quad vote (any/all)
+bool anyActive = QuadAny(true);
+bool allActive = QuadAll(true);
+
+; dx.op.quad intrinsics
+dx.op.quadReadAcrossX(float4 %val, i32 %offset)
+dx.op.quadReadAcrossY(float4 %val, i32 %offset)
+dx.op.quadReadAcrossDiagonal(float4 %val, i32 %offset)
+dx.op.quadSwapX(float4 %val, i32 %offset)
+dx.op.quadSwapY(float4 %val, i32 %offset)
+
+; Helper lane detection (SM 6.6+)
+bool isHelper = HelperLane();  // Not exposed on Pascal
+bool anyHelper = AnyHelperLane();
+
+; dx.op.helperLane intrinsic
+dx.op.helperLane()
+
+; Usage in pixel shader for derivative calculations
+float2 dx = ddx(color);
+float2 dy = ddy(color);
+float2 fwidth = fwidth(color);
+
+// Quad ops would optimize this on SM 6.6+
+// but on Pascal must use ddx/ddy

@@ -1,0 +1,26 @@
+; Case sensitivity test - should all be detected despite mixed case
+
+wavesize(64)
+WAVESIZE(64)
+WaveSize(64)
+wAvEsIzE(64)
+
+dx.op.wavereadlaneat
+DX.OP.WAVEREADLANEAT
+Dx.Op.WaveReadLaneAt
+
+optraceraykhr
+OPTRACERAYKHR
+OpTraceRayKHR
+
+opgroupnonuniform
+OPGROUPNONUNIFORM
+OpGroupNonUniform
+
+helperlane()
+HELPERLANE()
+HelperLane()
+
+quadreadlaneat
+QUADREADLANEAT
+QuadReadLaneAt

@@ -1,0 +1,20 @@
+; Variable Rate Shading (VRS) - WARNING on Pascal
+; Tier 1 VRS only via NVAPI, no standard shading rate intrinsic
+
+; ShadingRate declaration
+ShadingRate shadingRate;
+
+; Per-draw shading rate
+RSSetShadingRate(D3D12_SHADING_RATE_2X2, NULL);
+
+; Per-primitive shading rate via SV_ShadingRate
+struct PSInput {
+    float4 pos : SV_Position;
+    uint shadingRate : SV_ShadingRate;
+};
+
+; Shading rate intrinsic (not on Pascal)
+dx.op.shadingRate(uint rate);
+
+; Combiners
+CombineShadingRate(D3D12_SHADING_RATE_COMBINER_PASSTHROUGH, D3D12_SHADING_RATE_COMBINER_OVERRIDE);

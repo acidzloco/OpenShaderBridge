@@ -1,0 +1,35 @@
+; Bindless / Non-Uniform Resource Indexing - WARNING on Pascal
+; Tier 1 bindless only, limited dynamic indexing
+
+; Descriptor heap with bindless resources
+DescriptorHeap descriptorHeap;
+DescriptorHeapIndex heapIndex = descriptorHeap[nonUniformIndex];
+
+; NonUniformResourceIndex - dynamic indexing
+Texture2D textures[] : register(t0, space0);
+SamplerState samplers[] : register(s0, space0);
+
+uint dynamicIndex = CalculateIndex();
+Texture2D selectedTex = textures[NonUniformResourceIndex(dynamicIndex)];
+SamplerState selectedSampler = samplers[NonUniformResourceIndex(dynamicIndex)];
+
+; ResourceDescriptorHeap indexing
+ResourceDescriptorHeap resourceHeap;
+DescriptorHandle handle = resourceHeap[dynamicIndex];
+
+; Root descriptor table with dynamic offset
+RootDescriptorTable table;
+DescriptorHandle dynamicHandle = table[nonUniformIndex];
+
+; Bindless buffer access
+StructuredBuffer<float> buffers[] : register(t0, space1);
+float value = buffers[NonUniformResourceIndex(bufferIndex)][elementIndex];
+
+; Ray tracing with bindless (also DXR)
+AccelerationStructure structures[] : register(t0, space2);
+AccelerationStructure as = structures[NonUniformResourceIndex(instanceIndex)];
+
+; Tier 1 limitations on Pascal:
+// - Max 1M descriptors per heap
+// - Only SRV/CBV/UAV in Tier 1 (no sampler in shader-visible heap without root descriptor)
+// - Non-uniform indexing may cause divergence on warp

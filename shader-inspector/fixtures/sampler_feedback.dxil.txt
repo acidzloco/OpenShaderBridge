@@ -1,0 +1,24 @@
+; Sampler Feedback - WARNING on Pascal
+; No hardware feedback map support
+
+; Feedback texture declaration
+Texture2D<float4> feedbackMap : register(t0);
+SamplerFeedback feedbackSampler : register(s0);
+
+; Write sampler feedback (not supported on Pascal)
+WriteSamplerFeedback(feedbackMap, feedbackSampler, uv);
+
+; Read sampler feedback
+float4 feedback = feedbackMap.Load(int3(uv, 0));
+
+; Mip region feedback
+MipRegion mipRegion = feedbackMap.GetMipRegion(uv);
+
+; Feedback usage for texture streaming
+if (feedback.r > 0.5) {
+    // High mip needed
+    RequestMipLevel(texture, highMip);
+} else {
+    // Low mip sufficient
+    RequestMipLevel(texture, lowMip);
+}

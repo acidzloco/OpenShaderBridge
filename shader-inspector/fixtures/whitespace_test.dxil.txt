@@ -1,0 +1,6 @@
+; Whitespace normalization test
+
+WaveSize ( 64 )
+dx.op.waveReadLaneAt   (  i32 %val , i32 %lane )
+TraceRay   (   AccelerationStructure   scene  )
+OpGroupNonUniform   Ballot   %pred

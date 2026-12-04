@@ -1,0 +1,67 @@
+; Work Graphs (Shader Model 6.8) - CRITICAL on Pascal
+; Completely unsupported on Feature Level 12_1
+
+; Work graph declaration
+work graph MyWorkGraph {
+    // Entry node
+    node EntryNode : entry {
+        // Dispatch child nodes
+        DispatchNode(ChildNodeA);
+        DispatchNode(ChildNodeB);
+    }
+
+    // Compute node
+    node ChildNodeA : compute {
+        // Do work
+        uint idx = DispatchThreadID().x;
+        OutputBuffer[idx] = ComputeSomething(idx);
+    }
+
+    // Another compute node
+    node ChildNodeB : compute {
+        uint idx = DispatchThreadID().x;
+        OutputBuffer[idx + 1024] = ComputeSomethingElse(idx);
+    }
+}
+
+; DispatchGraph - launches work graph
+DispatchGraph(MyWorkGraph, 1, 1, 1);
+
+; Work graph with producer/consumer
+work graph ProducerConsumerGraph {
+    node Producer : producer {
+        // Produce records
+        Record record;
+        record.data = GenerateData();
+        AppendRecord(record);
+    }
+
+    node Consumer : consumer {
+        // Consume records
+        Record record = ConsumeRecord();
+        ProcessRecord(record);
+    }
+}
+
+; Work graph with shared memory between nodes
+work graph SharedMemGraph {
+    groupshared float sharedData[1024];
+
+    node Writer : compute {
+        sharedData[ThreadID().x] = WriteValue();
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    node Reader : compute {
+        GroupMemoryBarrierWithGroupSync();
+        float val = sharedData[ThreadID().x];
+        UseValue(val);
+    }
+}
+
+; Work graph node output
+node OutputNode : output {
+    OutputRecord record;
+    record.color = float4(1, 0, 0, 1);
+    OutputRecord(record);
+}

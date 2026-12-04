@@ -1,0 +1,45 @@
+; Constant buffer alignment test - tests for 16-byte alignment issues
+; Pascal drivers are strict about cbuffer packing
+
+; CORRECT: 16-byte aligned
+cbuffer PerFrameCB : register(b0) {
+    float4x4 ViewProj;      // offset 0, size 64 (16*4)
+    float4   EyePos;        // offset 64, size 16
+    float4   LightDir;      // offset 80, size 16
+    float4   LightColor;    // offset 96, size 16
+    float    Time;          // offset 112, size 4
+    float3   Pad0;          // offset 116, size 12 -> total 128 (16*8) ✓
+};
+
+; PROBLEMATIC: Misaligned (would be flagged by manual review)
+cbuffer BadCB : register(b1) {
+    float3   Pos;           // offset 0, size 12
+    float    Pad;           // offset 12, size 4 -> next at 16 ✓
+    float2   UV;            // offset 16, size 8
+    float    Scale;         // offset 24, size 4 -> next at 28 ✗ (not 16-aligned!)
+    float4   Color;         // offset 28, size 16 -> STRADDLES 16-byte boundary!
+};
+
+; Another problematic: float3 array
+cbuffer SkinningCB : register(b2) {
+    float4x4 Bones[64];     // 64 * 64 = 4096 bytes, 16-aligned ✓
+    float3   BoneWeights[4]; // 4 * 12 = 48, next at offset 4144 -> 4144 % 16 = 0 ✓
+    float4   BoneIndices[4]; // 4 * 16 = 64, aligned ✓
+};
+
+; Bool packing issue
+cbuffer FlagsCB : register(b3) {
+    bool     Enabled;       // 1 byte
+    bool     UseTexture;    // 1 byte
+    bool     UseNormalMap;  // 1 byte
+    bool     UseSpecular;   // 1 byte
+    // 4 bytes total, but next float4 starts at offset 4 -> MISALIGNED!
+    float4   Params;        // Should be at offset 16!
+};
+
+; Correct bool packing
+cbuffer FlagsCBFixed : register(b4) {
+    uint     Flags;         // 4 bytes, pack bools as bits
+    float3   Pad0;          // 12 bytes -> offset 16 ✓
+    float4   Params;        // offset 16 ✓
+};

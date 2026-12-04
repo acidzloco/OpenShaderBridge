@@ -1,0 +1,19 @@
+; Wave64 basic test - AMD RDNA wavefront size
+; This should trigger CRITICAL: WaveSize(64) not supported on Pascal
+
+%1 = OpTypeInt 32 1
+%2 = OpTypeBool
+%3 = OpConstant %1 64
+%4 = OpSpecConstantOp %1 WaveSize %3
+%5 = OpFunction %1 None %main
+%6 = OpLabel
+%7 = OpReturnValue %4
+%8 = OpFunctionEnd
+
+; Direct WaveSize(64) usage in HLSL-style
+WaveSize(64)
+
+; Wave intrinsics with explicit 64-lane assumption
+dx.op.waveReadLaneAt(i32 %val, i32 %lane, i32 64)
+dx.op.waveReadLaneFirst(i32 %val, i32 64)
+dx.op.waveActiveAllEqual(i1 %pred, i32 64)

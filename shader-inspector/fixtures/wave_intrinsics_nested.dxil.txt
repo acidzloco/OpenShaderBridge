@@ -1,0 +1,36 @@
+; Nested wave operations - should trigger multiple WARNING/Critical
+; Tests: waveActiveBit, wavePrefix, waveMatch, waveMultiPrefix
+
+%1 = OpTypeInt 32 1
+%2 = OpTypeBool
+%3 = OpTypeVector %1 4
+
+; WaveActiveBallot - ballot operations
+%4 = dx.op.waveActiveBallot(i32, i1 %predicate)
+%5 = dx.op.waveActiveBit(i32 %ballot, i32 %op)  ; Bitwise ops on ballot
+
+; WavePrefix - inclusive/exclusive scan
+%6 = dx.op.wavePrefixCountBits(i32 %value)      ; Popcount prefix scan
+%7 = dx.op.wavePrefixSum(i32 %value)            ; Sum prefix scan
+%8 = dx.op.wavePrefixProduct(i32 %value)        ; Product prefix scan
+
+; WaveMatch - find matching lanes
+%9 = dx.op.waveMatch(i32 %value)                ; Ballot of matching lanes
+
+; WaveMultiPrefix - multi-component operations
+%10 = dx.op.waveMultiPrefixCountBits(%3 %vec)   ; Per-component popcount scan
+%11 = dx.op.waveMultiPrefixSum(%3 %vec)         ; Per-component sum scan
+
+; Combined: nested wave ops in control flow
+%12 = OpSelectionMerge %merge_label None
+%13 = OpBranchConditional %cond %then_label %else_label
+%then_label:
+    %14 = dx.op.waveActiveAllTrue(i1 %pred)
+    OpBranch %merge_label
+%else_label:
+    %15 = dx.op.waveActiveAnyTrue(i1 %pred)
+    OpBranch %merge_label
+%merge_label:
+
+; WaveSize(64) hidden in nested call
+%16 = dx.op.waveReadLaneAt(i32 %val, i32 %lane, i32 64)

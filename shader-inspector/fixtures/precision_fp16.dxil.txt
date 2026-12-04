@@ -1,0 +1,35 @@
+; FP16 / min16float precision - INFO on Pascal
+; Pascal emulates FP16 at 1:64 rate via FP32
+
+; min16float usage
+min16float halfVal = 1.5h;
+min16float2 halfVec = min16float2(1.0h, 2.0h);
+min16float3 halfColor = min16float3(1.0h, 0.5h, 0.25h);
+min16float4 halfPos = min16float4(0.0h, 0.0h, 0.0h, 1.0h);
+
+; min16int usage
+min16int smallInt = 100;
+min16uint smallUInt = 200u;
+
+; min10float (not natively supported)
+min10float tenBit = 1.0;
+
+; Explicit FP16/FP32 conversions
+half h = f32tof16(1.5);
+float f = f16tof32(h);
+
+; Mixed precision math
+min16float a = 1.0h;
+min16float b = 2.0h;
+min16float c = a + b;           // Emulated at 1:64
+min16float d = a * b;           // Emulated at 1:64
+min16float e = sqrt(a);         // Emulated via FP32 sqrt
+
+; Matrix math in half
+min16float4x4 halfMatrix;
+min16float4 halfVec4 = mul(halfMatrix, halfPos);
+
+; Loop with half precision (perf critical)
+for (min16int i = 0; i < 16; i++) {
+    halfAccum += halfData[i];
+}

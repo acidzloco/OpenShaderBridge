@@ -1,0 +1,45 @@
+; Mixed modern shader - combines multiple Pascal-breaking features
+; Should trigger CRITICAL + WARNING + INFO across categories
+
+; Wave64 + Mesh + DXR + VRS + Precision all in one
+
+// Wave64 assumption
+WaveSize(64)
+dx.op.waveReadLaneAt(i32 %val, i32 %lane, i32 64)
+dx.op.wavePrefixSum(i32 %val)
+
+// Mesh shader
+mesh shader MixedMesh() {
+    SetMeshOutputCounts(1, 0);
+    meshVertices[0].position = float4(0, 0, 0, 1);
+    primitiveIndices[0] = uint3(0, 1, 2);
+}
+DispatchMesh(1, 1, 1);
+
+// DXR
+AccelerationStructure tlas;
+TraceRay(tlas, RAY_FLAG_NONE, 0xFF, 0, 0, 0, origin, 0.0, dir, 1000.0, payload);
+
+// VRS
+ShadingRate rate;
+dx.op.shadingRate(uint 2);
+
+// FP16
+min16float halfVal = 1.0h;
+min16float2 halfVec = min16float2(1.0h, 2.0h);
+half f = f32tof16(1.5);
+
+// SM 6.6 quad ops
+dx.op.quadReadAcrossX(float4 %val, i32 1)
+dx.op.helperLane()
+
+// Bindless
+Texture2D textures[] : register(t0);
+Texture2D tex = textures[NonUniformResourceIndex(dynamicIdx)];
+
+// Work graphs
+work graph MixedGraph {
+    node Entry : entry { DispatchNode(ComputeNode); }
+    node ComputeNode : compute { /* work */ }
+}
+DispatchGraph(MixedGraph, 1, 1, 1);
