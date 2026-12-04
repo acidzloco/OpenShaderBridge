@@ -4,16 +4,16 @@
 
 **OpenShaderBridge is a clean-room implementation.** No component of this project was derived from, references, or incorporates:
 
-- Microsoft DirectX SDK headers (`d3d12.h`, `dxgi.h`, `d3dx12.h`, etc.)
-- Microsoft shader compiler (`dxc`, `fxc`) binaries or source
+- Microsoft DirectX SDK headers (`d3d12.h`, `dxgi.h`, `d3dx12.h`, etc.) — *manually re-declared only*
+- Microsoft shader compiler (`dxc`, `fxc`) binaries or source — *dynamically loaded at runtime only*
 - Copyrighted HLSL shader bytecode or disassembly
 - Proprietary NVIDIA/AMD/Intel GPU documentation beyond public specifications
 - Any third-party licensed code, assets, or data
 - Zero proprietary console SDK source or copyrighted game assets
 
-All code was written from **publicly available specifications only**:
+All code was written from **publicly available specifications only**.
 
-**Uses publicly redistributable Windows SDK / MinGW-w64 headers and the OS shader compiler (dxc.exe); zero proprietary console SDK source or copyrighted game assets.**
+**Uses publicly redistributable Windows SDK / MinGW-w64 headers (`d3d12.h`, `dxgi1_6.h`, `d3dcompiler.h`, `wrl/client.h`) and MIT-licensed `dxcapi.h` declarations from microsoft/DirectXShaderCompiler; zero proprietary console SDK source or copyrighted game assets.**
 - [DirectX 12 Specification](https://microsoft.github.io/DirectX-Specs/d3d/)
 - [D3D12 Reference (Microsoft Learn)](https://learn.microsoft.com/en-us/windows/win32/direct3d12/)
 - [SPIR-V Specification](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html)

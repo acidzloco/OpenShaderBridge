@@ -170,7 +170,7 @@ cmake --build build
 
 ## Legal
 
-See [LEGAL.md](LEGAL.md) for clean-room compliance statement. Uses publicly redistributable Windows SDK / MinGW-w64 headers and the OS shader compiler (dxc.exe); zero proprietary console SDK source or copyrighted game assets.
+See [LEGAL.md](LEGAL.md) for clean-room compliance statement. Uses publicly redistributable Windows SDK / MinGW-w64 headers (`d3d12.h`, `dxgi1_6.h`, `d3dcompiler.h`, `wrl/client.h`) and MIT-licensed `dxcapi.h` declarations from microsoft/DirectXShaderCompiler; zero proprietary console SDK source or copyrighted game assets.
 
 ## License
 

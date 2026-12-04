@@ -4,20 +4,20 @@
   "files_skipped": 0,
   "total_issues": 223,
   "issues_by_severity": {
-    "WARNING": 144,
     "CRITICAL": 40,
-    "INFO": 39
+    "INFO": 39,
+    "WARNING": 144
   },
   "issues_by_category": {
-    "sampler_feedback": 2,
+    "bindless": 8,
+    "vrs": 11,
     "mesh": 22,
+    "sm66": 20,
     "precision": 20,
     "workgraph": 5,
-    "bindless": 8,
-    "dxr": 66,
-    "sm66": 20,
     "wave": 69,
-    "vrs": 11
+    "dxr": 66,
+    "sampler_feedback": 2
   },
   "files": [
     {

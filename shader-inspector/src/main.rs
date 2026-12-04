@@ -797,10 +797,14 @@ fn scan_file(
                     (start, line[start_idx..end_idx].to_string())
                 } else {
                     // Literal matched on normalized_line; find approximate position in original
-                    let col = line_lower.find(&rule.pattern.to_ascii_lowercase()).unwrap_or(0);
-                    // Use pattern length as approximation
-                    let match_len = rule.pattern.len();
+                    let mut col = line_lower.find(&rule.pattern.to_ascii_lowercase()).unwrap_or(0);
+                    // Use match length from normalized positions
+                    let match_len = end.saturating_sub(start);
                     let slice_end = (col + match_len).min(line.len());
+                    // Back up col to valid char boundary (DeepSeek's fix)
+                    while col > 0 && !line.is_char_boundary(col) {
+                        col -= 1;
+                    }
                     let mut start_idx = col;
                     while start_idx < line.len() && !line.is_char_boundary(start_idx) {
                         start_idx += 1;
