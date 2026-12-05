@@ -219,12 +219,12 @@ fn build_rules() -> Vec<CompatibilityRule> {
             category: "wave".to_string(),
             is_regex: true,
         },
-        // Wave32 ops SUPPORTED on Pascal (GTX 1080 Ti has WaveOps = SUPPORTED, 32 lanes) - downgrade to Info/Warning
+        // Wave32 ops SUPPORTED on Pascal (measured via ID3D12Device::CheckFeatureSupport: D3D12_FEATURE_DATA_D3D12_OPTIONS7 -> WaveOps=TRUE, MinWaveSize=32, MaxWaveSize=32; D3D12_FEATURE_DATA_D3D12_OPTIONS13 -> HighestShaderModel=6.8) - downgrade to Info/Warning
         CompatibilityRule {
             pattern: "dx.op.wavereadlaneat".to_string(),
             feature_name: "WaveReadLaneAt Intrinsic".to_string(),
             severity: Severity::Info,
-            pascal_fix: "Supported on Pascal (Wave32); verify no 64-lane assumption".to_string(),
+            pascal_fix: "Supported on Pascal (Wave32 native); verify no 64-lane assumption".to_string(),
             category: "wave".to_string(),
             is_regex: false,
         },
@@ -313,7 +313,7 @@ fn build_rules() -> Vec<CompatibilityRule> {
             pattern: "dx.op.waveactiveballot".to_string(),
             feature_name: "WaveActiveBallot Intrinsic".to_string(),
             severity: Severity::Warning,
-            pascal_fix: "Emulated via shared memory on Pascal (Wave32 native); check for 64-lane assumption".to_string(),
+            pascal_fix: "Supported (WaveOps = TRUE; native-vs-emulated not exposed by D3D12 API); check for 64-lane assumption".to_string(),
             category: "wave".to_string(),
             is_regex: false,
         },

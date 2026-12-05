@@ -15,8 +15,9 @@ OpenShaderBridge is a three-milestone project that validates DirectX 12 compatib
 | 1 | **shader-inspector** | Rust | 🟡 Beta |
 | 2 | **syscall-stubs** | C++20 | ✅ Complete |
 | 3 | **dx12-test-harness** | C++20 | ✅ Complete |
+| 4 | **dxil-rewriter** (Layer 1) | C++20 | ✅ Complete |
 
-> **Milestone 1 (shader-inspector) is Beta** — Full binary DXIL container parsing (Layer 1) not yet implemented; currently parses text disassembly only (`dxc -Fc` output, `.dxil.txt`, `.spv.txt`).
+> **Milestone 1 (shader-inspector) is Beta** — Full binary DXIL container parsing (Layer 1) now implemented in dxil-rewriter; shader-inspector parses text disassembly only (`dxc -Fc` output, `.dxil.txt`, `.spv.txt`).
 
 ### 1. shader-inspector (Rust CLI)
 
@@ -147,20 +148,47 @@ cd ../dx12-test-harness
 cmake -DCMAKE_BUILD_TYPE=Release -B build
 cmake --build build
 
-# 3. Run tests
+# 3. dxil-rewriter (Layer 1: DXIL WaveSize 64→32 rewrite)
+cd ../dxil-rewriter
+cmake -DCMAKE_BUILD_TYPE=Release -B build
+cmake --build build
+
+# 4. Run tests
 ../shader-inspector/target/release/shader-inspector.exe ../shader-inspector/fixtures
 ./build/syscall-stubs-build/osb_test_layout.exe
 ./build/bin/osb_dx12_test_harness.exe
+./build/bin/osb_test_validator_roundtrip.exe
+./build/bin/osb_test_deny_list.exe
+./build/bin/osb_test_wave_rewrite.exe
 ```
 
-## Pascal / GTX 1080 Ti Capability Matrix
+### dxil-rewriter CLI (Layer 1)
+
+```bash
+# Validate container (B1: no-op validator round-trip)
+./build/bin/osb_dxil_rewriter_cli.exe validate input.dxil
+
+# Scan for unsafe wave ops (B2: deny-list gate)
+./build/bin/osb_dxil_rewriter_cli.exe scan input.dxil
+
+# Rewrite WaveSize 64→32 (B3)
+./build/bin/osb_dxil_rewriter_cli.exe rewrite input.dxil output.dxil
+
+# Full pipeline: scan + rewrite (B2+B3)
+./build/bin/osb_dxil_rewriter_cli.exe full input.dxil output.dxil
+```
+
+**Scope:** `dxil-rewriter` fixes WaveSize declaration mismatches (PSV0 +0x14/+0x18 and LLVM metadata tags 11/23). Shaders containing `@dx.op.wave*` intrinsics are refused fail-closed by the B2 deny-list gate — they are **not emulated**. Embedded `RTS0` root signatures are not currently preserved in rewritten containers.
+
+## Pascal / GTX 1080 Ti Capability Matrix (Measured via `ID3D12Device::CheckFeatureSupport`)
 
 | Feature | Pascal Support | Notes |
 |---------|----------------|-------|
 | Feature Level | **12_1** | Baseline for this toolkit |
-| Wave Ops | **Wave32** (native) | Wave64 not supported |
-| `dx.op.waveactiveballot` | Emulated | Shared memory fallback |
-| `OpGroupNonUniform*` | Emulated | No native subgroup |
+| **WaveOps (D3D12_FEATURE_DATA_D3D12_OPTIONS1)** | **TRUE, MinWaveSize=32, MaxWaveSize=32** | Hardware native Wave32 only |
+| **HighestShaderModel (D3D12_FEATURE_DATA_SHADER_MODEL)** | **6.8** | Shader Model 6.8 supported |
+| `dx.op.waveactiveballot` | Supported (WaveOps = TRUE; native-vs-emulated not exposed by D3D12 API) | Ballot available on Pascal Wave32 |
+| `OpGroupNonUniform*` | Not measured here (Vulkan/SPIR-V path) | SPIR-V subgroup ops; no D3D12 equivalent |
 | Mesh Shaders | ❌ | Rewrite as VS+GS |
 | Ray Tracing (DXR) | **Tier 1.0 fallback** | Driver emulation, slow |
 | VRS | NVAPI only | No standard API support |
@@ -174,4 +202,4 @@ See [LEGAL.md](LEGAL.md) for clean-room compliance statement. Uses publicly redi
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) (to be added).
+MIT License — see [LICENSE](LICENSE).
