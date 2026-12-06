@@ -138,22 +138,29 @@ public:
         dxil::ValidationResult vr = rewriter_->RewriteWaveSizeInMemory(std::move(dxil_vec));
 
         if (vr.result != dxil::RewriteResult::Success) {
-            // Check why it failed
-            dxil::WaveOpScanResult scan_result = rewriter_->ScanForUnsafeWaveOps(
-                std::span<const uint8_t>(static_cast<const uint8_t*>(dxil_data), dxil_size));
-
-            if (scan_result.has_unsafe_wave_ops) {
-                result.decision = RewriteDecisionType::REFUSED_WAVEOP;
-                result.details = "Unsafe wave ops: " + scan_result.unsafe_ops_found.front();
-            } else if (vr.wave_size_outcome == dxil::WaveSizeRewriteOutcome::NoWaveSizeTag) {
+            // CRITICAL: Branch on vr.result FIRST (ValVerNewer, etc.) before checking wave_size_outcome
+            // which defaults to NoWaveSizeTag and would mask ValVerNewer as NO_TAG
+            if (vr.result == dxil::RewriteResult::ValVerNewer) {
+                result.decision = RewriteDecisionType::ERR_VALVER_NEWER;
+                result.details = vr.error_message.empty() ? "Validator version newer than baseline" : vr.error_message;
+            } else if (vr.result == dxil::RewriteResult::NoWaveSizeTag) {
                 result.decision = RewriteDecisionType::NO_TAG;
                 result.details = "No WaveSize metadata found";
-            } else if (vr.wave_size_outcome == dxil::WaveSizeRewriteOutcome::WrongShape) {
+            } else if (vr.result == dxil::RewriteResult::WrongShape) {
                 result.decision = RewriteDecisionType::WRONG_SHAPE;
                 result.details = "Wrong WaveSize metadata shape";
             } else {
-                result.decision = RewriteDecisionType::ERR_DXC;
-                result.details = vr.error_message.empty() ? "Rewrite failed" : vr.error_message;
+                // Check for unsafe wave ops as secondary
+                dxil::WaveOpScanResult scan_result = rewriter_->ScanForUnsafeWaveOps(
+                    std::span<const uint8_t>(static_cast<const uint8_t*>(dxil_data), dxil_size));
+
+                if (scan_result.has_unsafe_wave_ops) {
+                    result.decision = RewriteDecisionType::REFUSED_WAVEOP;
+                    result.details = "Unsafe wave ops: " + scan_result.unsafe_ops_found.front();
+                } else {
+                    result.decision = RewriteDecisionType::ERR_DXC;
+                    result.details = vr.error_message.empty() ? "Rewrite failed" : vr.error_message;
+                }
             }
             return result;
         }
