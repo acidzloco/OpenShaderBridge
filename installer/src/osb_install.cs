@@ -34,7 +34,10 @@ namespace OsbInstall
             if (args.Length > 0 && args[0] == "--selftest")
             {
                 // A winexe has no console: write results to a file so CI and auditors can read them.
-                string logPath = Path.Combine(Path.GetTempPath(), "osb_selftest.log");
+                // An explicit path is honoured (CI passes one it controls); otherwise fall back to TEMP.
+                string logPath = args.Length > 1 && args[1].Length > 0
+                    ? args[1]
+                    : Path.Combine(Path.GetTempPath(), "osb_selftest.log");
                 using (var sw = new StreamWriter(logPath, false, Encoding.UTF8))
                 {
                     Console.SetOut(sw);
