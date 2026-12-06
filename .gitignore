@@ -51,3 +51,9 @@ d3d12-shim/d3d12_trampolines.S
 d3d12-shim/*_trace.log
 d3d12-shim/*_dump.*
 d3d12-shim/hook_*.log
+
+# Generated outputs (never commit)
+*.ppm
+*.log
+*.ushaderprecache
+dxil-rewriter/test/fixtures/*_rewritten.dxil
