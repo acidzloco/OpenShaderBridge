@@ -41,3 +41,10 @@ build.ninja
 
 # Cargo
 # Cargo.lock tracked for binary crate
+# Layer 2 shim artifacts
+d3d12-shim/build/
+d3d12-shim/*.dll
+d3d12-shim/*.ppm
+d3d12-shim/osb_shim_proof.exe
+d3d12-shim/d3d12_exports.def
+d3d12-shim/d3d12_trampolines.S
