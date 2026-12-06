@@ -138,11 +138,14 @@ public:
         dxil::ValidationResult vr = rewriter_->RewriteWaveSizeInMemory(std::move(dxil_vec));
 
         if (vr.result != dxil::RewriteResult::Success) {
-            // CRITICAL: Branch on vr.result FIRST (ValVerNewer, etc.) before checking wave_size_outcome
-            // which defaults to NoWaveSizeTag and would mask ValVerNewer as NO_TAG
+            // CRITICAL: Branch on vr.result FIRST (ValVerNewer, NoOpAlreadyCompatible, etc.) before
+            // checking wave_size_outcome which defaults to NoWaveSizeTag and would mask them
             if (vr.result == dxil::RewriteResult::ValVerNewer) {
                 result.decision = RewriteDecisionType::ERR_VALVER_NEWER;
                 result.details = vr.error_message.empty() ? "Validator version newer than baseline" : vr.error_message;
+            } else if (vr.result == dxil::RewriteResult::NoOpAlreadyCompatible) {
+                result.decision = RewriteDecisionType::SKIP_PSV32;
+                result.details = "already compatible (rewriter no-op)";
             } else if (vr.result == dxil::RewriteResult::NoWaveSizeTag) {
                 result.decision = RewriteDecisionType::NO_TAG;
                 result.details = "No WaveSize metadata found";

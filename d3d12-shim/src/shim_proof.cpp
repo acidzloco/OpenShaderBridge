@@ -848,7 +848,7 @@ bool Test_NativeWave32(ID3D12Device* device, ID3D12CommandQueue* queue, const ch
 
     D3D12_RESOURCE_DESC buf_desc{};
     buf_desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    buf_desc.Width = 64 * sizeof(uint32_t);  // 2 thread groups * 32 threads = 64 threads total
+    buf_desc.Width = 64 * sizeof(uint32_t);  // 1 thread group * 64 threads = 64 threads (2 waves of 32)
     buf_desc.Height = 1;
     buf_desc.DepthOrArraySize = 1;
     buf_desc.MipLevels = 1;
@@ -882,7 +882,7 @@ bool Test_NativeWave32(ID3D12Device* device, ID3D12CommandQueue* queue, const ch
     device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, alloc.Get(), pso.Get(), IID_PPV_ARGS(&cmd));
     cmd->SetComputeRootSignature(root_sig.Get());
     cmd->SetComputeRootUnorderedAccessView(0, uav_buffer->GetGPUVirtualAddress());
-    cmd->Dispatch(2, 1, 1);  // 2 thread groups * 32 threads = 64 threads total
+    cmd->Dispatch(1, 1, 1);  // 1 thread group * 64 threads = 64 threads (2 waves of 32)
     cmd->Close();
     ID3D12CommandList* lists[] = { cmd.Get() };
     queue->ExecuteCommandLists(1, lists);

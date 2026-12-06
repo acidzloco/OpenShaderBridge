@@ -16,29 +16,17 @@ namespace dxil {
 // Container parsing (kept for PSV0/RTS0 inspection in B2/B3)
 // ============================================================================
 
-// DXIL/DXBC container header - 32 bytes, offsets at 0x20 (per STATE.md verified on w64.dxil/w32.dxil)
-struct DxilContainerHeader {
-    uint32_t fourcc;        // 0x00: "DXIL" or "DXBC"
-    uint8_t hash[16];       // 0x04: Hash
-    uint32_t version;       // 0x14: Version
-    uint32_t num_parts;     // 0x18: Number of parts (DXIL) / num_chunks (DXBC)
-    uint32_t total_size;    // 0x1C: Total size
-};
-
+// Parse directly into ContainerHeader from dxil_rewriter.hpp (real layout: total_size@0x18, num_parts@0x1C, offsets@0x20)
 bool ParseContainer(const uint8_t* data, size_t size, ContainerHeader* out_hdr) {
     if (size < 32) return false;
 
     uint32_t fourcc = *reinterpret_cast<const uint32_t*>(data);
 
     if (fourcc == kDxilFourCC || fourcc == kDxbcFourCC) {
-        // DXIL/DXBC format: 32-byte header (both use same layout for our purposes)
+        // DXIL/DXBC format: 32-byte header, offsets array at 0x20
         if (size < 32) return false;
-        const DxilContainerHeader* hdr = reinterpret_cast<const DxilContainerHeader*>(data);
-        out_hdr->fourcc = hdr->fourcc;
-        std::memcpy(out_hdr->hash, hdr->hash, 16);
-        out_hdr->version = hdr->version;
-        out_hdr->num_parts = hdr->num_parts;
-        out_hdr->total_size = hdr->total_size;
+        const ContainerHeader* hdr = reinterpret_cast<const ContainerHeader*>(data);
+        *out_hdr = *hdr;
         return true;
     }
     return false;

@@ -52,6 +52,12 @@ add_executable(osb_test_wave_rewrite
 )
 target_link_libraries(osb_test_wave_rewrite PRIVATE osb_dxil_rewriter)
 
+# Test: ParseDxValVer unit test (zero DXC dependency)
+add_executable(osb_test_valver
+    test/test_valver.cpp
+)
+target_link_libraries(osb_test_valver PRIVATE osb_dxil_rewriter)
+
 
 # Enable testing
 enable_testing()

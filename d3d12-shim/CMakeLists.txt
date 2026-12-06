@@ -18,6 +18,12 @@ link_directories(${WINDOWS_SDK_LIB}/um/x64)
 # Link dxil-rewriter as a CMake target for proper dependency tracking
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../dxil-rewriter" "${CMAKE_CURRENT_BINARY_DIR}/dxil-rewriter" EXCLUDE_FROM_ALL)
 
+# ==================== Python for gen_exports.py ====================
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# ==================== Ensure shader output dir exists ====================
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+
 # ==================== Generate export .def + tail-call trampolines ====================
 # Extract exports from system d3d12.dll at configure time
 set(GEN_EXPORTS_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/gen_exports.py")
@@ -28,7 +34,7 @@ set(EXPORTS_OBJ "${CMAKE_CURRENT_BINARY_DIR}/d3d12_exports.obj")
 # Python script to generate .def and .S from live PE
 add_custom_command(
     OUTPUT ${EXPORTS_DEF} ${TRAMPOLINES_S}
-    COMMAND python3 ${GEN_EXPORTS_SCRIPT} "C:/Windows/System32/d3d12.dll" ${EXPORTS_DEF} ${TRAMPOLINES_S}
+    COMMAND ${Python3_EXECUTABLE} ${GEN_EXPORTS_SCRIPT} "C:/Windows/System32/d3d12.dll" ${EXPORTS_DEF} ${TRAMPOLINES_S}
     COMMENT "Generating d3d12_exports.def and d3d12_trampolines.S from system d3d12.dll"
     VERBATIM
 )
@@ -107,7 +113,6 @@ get_filename_component(DXC_DIR "${DXC_EXECUTABLE}" DIRECTORY)
 
 add_custom_command(
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/shaders/clean_wave64_cs.dxil"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/shaders"
     COMMAND ${DXC_EXECUTABLE} -T cs_6_6 -E main -I "${CMAKE_CURRENT_SOURCE_DIR}/shaders" -Fo "${CMAKE_CURRENT_BINARY_DIR}/shaders/clean_wave64_cs.dxil" "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clean_wave64_cs.hlsl"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/clean_wave64_cs.hlsl"
     COMMENT "Compiling clean_wave64_cs.hlsl (cs_6_6)"
