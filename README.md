@@ -4,7 +4,7 @@
 
 ## Overview
 
-OpenShaderBridge is a three-milestone project that validates DirectX 12 compatibility on Pascal-class hardware without using any proprietary Microsoft SDK headers, copyrighted shaders, or binary blobs. Every component is built from public specifications and clean-room implementations.
+OpenShaderBridge is a multi-milestone project that validates DirectX 12 compatibility on Pascal-class hardware without bundling SDK binaries or copyrighted game shaders. Every component is built from public specifications and clean-room implementations; Microsoft's compiler and validator are loaded at runtime from the installed SDK, never vendored.
 
 > "Never leave an old-school OG behind" — this toolkit exists to keep Pascal-era GPUs relevant in modern D3D12 workflows.
 
@@ -16,6 +16,12 @@ OpenShaderBridge is a three-milestone project that validates DirectX 12 compatib
 | 2 | **syscall-stubs** | C++20 | ✅ Complete |
 | 3 | **dx12-test-harness** | C++20 | ✅ Complete |
 | 4 | **dxil-rewriter** (Layer 1) | C++20 | ✅ Complete |
+| 5 | **dxr-test-harness** (R1/R2 — DXR Tier 1.0 + gate probes) | C++20 | ✅ Complete |
+| 6 | **d3d12-shim** (Layer 2 — runtime PSO proxy) | C++20 | ✅ Complete |
+
+Measured findings live in [`docs/pascal-wave-gate.md`](docs/pascal-wave-gate.md): what a GTX 1080 Ti
+actually does with `[WaveSize(64)]` compute shaders, the container mechanics, and field telemetry
+from a shipping Unreal Engine 5 title.
 
 > **Milestone 1 (shader-inspector) is Beta** — Full binary DXIL container parsing (Layer 1) now implemented in dxil-rewriter; shader-inspector parses text disassembly only (`dxc -Fc` output, `.dxil.txt`, `.spv.txt`).
 
@@ -30,7 +36,7 @@ Static bytecode analysis tool for DXIL and SPIR-V disassembly. Detects Pascal-in
 - **Sampler Feedback**: Texture streaming feedback maps
 - **Work Graphs** (SM 6.8): `workgraph`, `dispatchgraph`
 - **Vulkan RT / Mesh extensions**: SPIR-V opcode patterns
-- **Subgroup ops**: `OpGroupNonUniform*` (no native subgroup on Pascal)
+- **Subgroup ops**: `OpGroupNonUniform*` — Pascal reports `WaveOps = TRUE` at 32 lanes, so these are flagged for lane-count assumptions, not for absence of support
 
 **Features:**
 - `--format json|text` output
@@ -178,14 +184,14 @@ cmake --build build
 ./build/bin/osb_dxil_rewriter_cli.exe full input.dxil output.dxil
 ```
 
-**Scope:** `dxil-rewriter` fixes WaveSize declaration mismatches (PSV0 +0x14/+0x18 and LLVM metadata tags 11/23). Shaders containing `@dx.op.wave*` intrinsics are refused fail-closed by the B2 deny-list gate — they are **not emulated**. Embedded `RTS0` root signatures are not currently preserved in rewritten containers.
+**Scope:** `dxil-rewriter` fixes WaveSize declaration mismatches (PSV0 +0x14/+0x18 and LLVM metadata tags 11/23) for **compute shaders only**. Shaders containing `@dx.op.wave*` intrinsics are refused fail-closed by the B2 deny-list gate — they are **not emulated**. Embedded `RTS0` root signatures are not currently preserved in rewritten containers. The graphics pipeline path is untested.
 
 ## Pascal / GTX 1080 Ti Capability Matrix (Measured via `ID3D12Device::CheckFeatureSupport`)
 
 | Feature | Pascal Support | Notes |
 |---------|----------------|-------|
 | Feature Level | **12_1** | Baseline for this toolkit |
-| **WaveOps (D3D12_FEATURE_DATA_D3D12_OPTIONS1)** | **TRUE, MinWaveSize=32, MaxWaveSize=32** | Hardware native Wave32 only |
+| **WaveOps (D3D12_FEATURE_DATA_D3D12_OPTIONS1)** | **TRUE, MinWaveSize=32, MaxWaveSize=32** | Hardware native Wave32; `[WaveSize(64)]` correctly refused per SM 6.6/6.8 range rule (64 ∉ [32,32]); wave-op-free shaders retargetable 64→32 |
 | **HighestShaderModel (D3D12_FEATURE_DATA_SHADER_MODEL)** | **6.8** | Shader Model 6.8 supported |
 | `dx.op.waveactiveballot` | Supported (WaveOps = TRUE; native-vs-emulated not exposed by D3D12 API) | Ballot available on Pascal Wave32 |
 | `OpGroupNonUniform*` | Not measured here (Vulkan/SPIR-V path) | SPIR-V subgroup ops; no D3D12 equivalent |
@@ -195,6 +201,8 @@ cmake --build build
 | Sampler Feedback | ❌ | Manual mip tracking |
 | Work Graphs (SM 6.8) | ❌ | Dispatch chain + UAV barriers |
 | Bindless (Tier 3) | ✅ | ResourceBindingTier = Tier_3 |
+
+**Key finding:** D3D12 refuses `[WaveSize(64)]` compute shaders with `E_INVALIDARG` on Pascal, because the device's lanes are fixed at 32 and 64 falls outside `[32,32]` — correct behaviour, not a limitation to lift. The same container with only the declared wave-size metadata narrowed to 32 (NumThreads unchanged, re-signed) is accepted and executes correctly, which matters because several shipping UE5 compute shaders declare `WaveSize(64)` while using no wave intrinsics at all. The range form `[WaveSize(16,64)]` is accepted for the same reason. See [docs/pascal-wave-gate.md](docs/pascal-wave-gate.md) for full measurements.
 
 ## Legal
 
