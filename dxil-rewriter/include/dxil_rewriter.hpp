@@ -141,6 +141,9 @@ public:
     // Step B3 internal: rewrite in-memory
     ValidationResult RewriteWaveSizeInMemory(std::vector<uint8_t> dxil_container);
 
+    // Disassemble DXIL container to LLVM IR text (for debugging)
+    std::string Disassemble(std::span<const uint8_t> dxil_container);
+
     // For testing: get utils
     IDxcUtils* GetUtilsForTest();
 

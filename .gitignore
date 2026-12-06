@@ -10,6 +10,14 @@ build/
 *.exp
 *.ilk
 
+# dxr-test-harness build artifacts
+dxr-test-harness/build/
+dxr-test-harness/*.dxil
+dxr-test-harness/*.ppm
+dxr-test-harness/*.hlsl.probe
+dxr-test-harness/src/test_create_state_object*.cpp
+dxr-test-harness/test_include.cpp
+
 # IDE/Editor
 .vscode/
 .idea/

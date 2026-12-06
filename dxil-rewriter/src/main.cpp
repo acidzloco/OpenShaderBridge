@@ -353,15 +353,15 @@ int RunDisassemble(const CliOptions& opts) {
     // CRITICAL: Copy container AFTER Initialize to avoid heap corruption from dxcompiler.dll
     std::vector<uint8_t> container_copy = container;
 
-    // Use internal disassemble - we need to access the compiler impl
-    // For now just call scan to trigger disassemble
-    dxil::WaveOpScanResult scan = rewriter.ScanForUnsafeWaveOps(container_copy);
-
-    // Print the scan result
-    printf("Scan: Has unsafe wave ops: %s\n", scan.has_unsafe_wave_ops ? "YES" : "NO");
-    for (const auto& op : scan.unsafe_ops_found) {
-        printf("  - %s\n", op.c_str());
+    // Disassemble using the public API
+    std::string llvm_ir = rewriter.Disassemble(container_copy);
+    if (llvm_ir.empty()) {
+        printf("ERROR: Disassemble failed or empty output\n");
+        return 1;
     }
+
+    printf("LLVM IR (%zu bytes):\n", llvm_ir.size());
+    printf("%s\n", llvm_ir.c_str());
 
     return 0;
 }

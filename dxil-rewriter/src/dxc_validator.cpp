@@ -660,6 +660,14 @@ struct DxilRewriter::Impl {
         return ScanLLVMForUnsafeWaveOps(llvm_ir);
     }
 
+    std::string Disassemble(std::span<const uint8_t> dxil_container) {
+        ComBlob blob = ComBlob::CreateCopy(dxc_compiler_.Utils(), dxil_container);
+        if (!blob.get()) {
+            return "";
+        }
+        return dxc_compiler_.Disassemble(blob.get());
+    }
+
     ValidationResult RewriteWaveSizeInMemory(std::vector<uint8_t> dxil_container) {
         // Step 1: Check deny list
         WaveOpScanResult scan = ScanForUnsafeWaveOps(dxil_container);
@@ -802,6 +810,10 @@ WaveOpScanResult DxilRewriter::ScanForUnsafeWaveOps(std::span<const uint8_t> dxi
 
 ValidationResult DxilRewriter::RewriteWaveSizeInMemory(std::vector<uint8_t> dxil_container) {
     return pimpl_->RewriteWaveSizeInMemory(std::move(dxil_container));
+}
+
+std::string DxilRewriter::Disassemble(std::span<const uint8_t> dxil_container) {
+    return pimpl_->Disassemble(dxil_container);
 }
 
 RewriteResult DxilRewriter::RewriteWaveSize(const std::string& input_path, const std::string& output_path) {
