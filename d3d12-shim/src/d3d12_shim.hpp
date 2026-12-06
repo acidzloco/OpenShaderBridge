@@ -9,6 +9,8 @@
 #include <windows.h>
 #include <mutex>
 #include <shared_mutex>
+#include <set>
+#include <string>
 #include <unordered_map>
 #include <string>
 #include <vector>
@@ -496,6 +498,7 @@ private:
     mutable std::mutex mutex_;
     FILE* log_file_ = nullptr;
     bool logged_dxc_missing_ = false;
+    std::set<std::string> logged_once_msgs_;   // makes LogOnce actually once
 };
 
 extern ShimLog g_shim_log;

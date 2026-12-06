@@ -185,7 +185,8 @@ extern "C" HRESULT WINAPI Hook_CreateGraphicsPipelineState(
     // Extract shaders
     ExtractShaderBytecode(pDesc, ctx.original_shaders);
     if (ctx.original_shaders.empty()) {
-        ctx.decision.type = RewriteDecisionType::NO_TAG;
+        // No shader bytecode at all (null/empty desc) - not a DXIL container, nothing to rewrite.
+        ctx.decision.type = RewriteDecisionType::SKIP_NON_DXIL;
         ctx.decision.orig_hr = hr;
         ctx.decision.retry_hr = hr;
         ctx.decision.elapsed_us = EndTiming(ctx);
@@ -276,7 +277,8 @@ extern "C" HRESULT WINAPI Hook_CreateComputePipelineState(
     ExtractShaderBytecode(pDesc, ctx.original_shaders);
 
     if (ctx.original_shaders.empty()) {
-        ctx.decision.type = RewriteDecisionType::NO_TAG;
+        // No shader bytecode at all (null/empty desc) - not a DXIL container, nothing to rewrite.
+        ctx.decision.type = RewriteDecisionType::SKIP_NON_DXIL;
         ctx.decision.orig_hr = hr;
         ctx.decision.retry_hr = hr;
         ctx.decision.elapsed_us = EndTiming(ctx);
@@ -401,7 +403,8 @@ extern "C" HRESULT WINAPI Hook_CreatePipelineState(
     ExtractShaderBytecodeFromStream(pDesc, ctx.original_shaders, cloned_stream);
 
     if (ctx.original_shaders.empty()) {
-        ctx.decision.type = RewriteDecisionType::NO_TAG;
+        // No shader bytecode at all (null/empty desc) - not a DXIL container, nothing to rewrite.
+        ctx.decision.type = RewriteDecisionType::SKIP_NON_DXIL;
         ctx.decision.orig_hr = hr;
         ctx.decision.retry_hr = hr;
         ctx.decision.elapsed_us = EndTiming(ctx);

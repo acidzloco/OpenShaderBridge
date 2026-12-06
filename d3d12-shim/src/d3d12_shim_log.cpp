@@ -1,5 +1,6 @@
 // OpenShaderBridge Layer 2: Structured Diagnostics Log
 #include "d3d12_shim.hpp"
+#include <share.h>
 #include <chrono>
 #include <mutex>
 #include <cstdio>
@@ -11,7 +12,8 @@ void ShimLog::SetLogFile(const char* path) {
         log_file_ = nullptr;
     }
     if (path && path[0]) {
-        fopen_s(&log_file_, path, "a");
+        // Shared so the log can be tailed while a game is running (fopen_s denies readers).
+        log_file_ = _fsopen(path, "a", _SH_DENYNO);
     }
 }
 
@@ -79,7 +81,10 @@ void ShimLog::Log(const RewriteDecision& decision) {
 
 void ShimLog::LogOnce(const char* msg) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!log_file_) return;
+    if (!log_file_ || !msg) return;
+    // One line per distinct message per process, not one per call: a shipping game creates
+    // thousands of PSOs and the hook-entry chatter otherwise dominates the log.
+    if (!logged_once_msgs_.insert(msg).second) return;
     fprintf(log_file_, "%s\n", msg);
     fflush(log_file_);
 }
