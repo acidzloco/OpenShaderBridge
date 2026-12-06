@@ -178,6 +178,9 @@ extern std::once_flag g_upstream_init_flag;
 
 void InitializeUpstreamModule();
 
+// Lazy upstream initialization (called from export trampolines on first use)
+extern "C" void EnsureUpstreamInitialized();
+
 // Global hook call counters (exported for proof test verification)
 extern "C" __declspec(dllexport) volatile LONG g_hook_compute_call_count;
 extern "C" __declspec(dllexport) volatile LONG g_hook_graphics_call_count;

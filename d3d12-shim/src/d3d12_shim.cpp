@@ -123,15 +123,14 @@ void InitializeUpstreamModule() {
         wchar_t wpath[MAX_PATH];
         MultiByteToWideChar(CP_UTF8, 0, env_path, -1, wpath, MAX_PATH);
         HMODULE hMod = LoadModuleFromPath(wpath);
-        if (hMod) {
+        if (hMod && hMod != g_hSelfModule) {  // Never resolve to ourselves
             ResolveUpstreamFunctions(hMod, false);
             return;
         }
     }
 
-    // 2. App-local D3D12Core.dll (shim dir, exe dir, exe dir/D3D12/)
+    // Get shim directory (from g_hSelfModule captured in DllMain)
     wchar_t shim_dir[MAX_PATH];
-    // Use g_hSelfModule (captured in DllMain) to get the shim DLL directory
     if (g_hSelfModule) {
         GetModuleFileNameW(g_hSelfModule, shim_dir, MAX_PATH);
     } else {
@@ -148,51 +147,21 @@ void InitializeUpstreamModule() {
     wchar_t* last_slash = wcsrchr(shim_dir, L'\\');
     if (last_slash) *last_slash = L'\0';
 
-    wchar_t exe_dir[MAX_PATH];
-    GetModuleFileNameW(GetModuleHandle(nullptr), exe_dir, MAX_PATH);  // This gets EXE path
-    last_slash = wcsrchr(exe_dir, L'\\');
-    if (last_slash) *last_slash = L'\0';
-
-    const wchar_t* core_paths[] = {
-        // <shim_dir>\D3D12Core.dll
-        nullptr,  // filled below
-        // <exe_dir>\D3D12Core.dll
-        nullptr,
-        // <exe_dir>\D3D12\D3D12Core.dll
-        nullptr,
-    };
-
-    wchar_t path1[MAX_PATH], path2[MAX_PATH], path3[MAX_PATH];
-    wcscpy_s(path1, shim_dir); wcscat_s(path1, L"\\D3D12Core.dll");
-    wcscpy_s(path2, exe_dir); wcscat_s(path2, L"\\D3D12Core.dll");
-    wcscpy_s(path3, exe_dir); wcscat_s(path3, L"\\D3D12\\D3D12Core.dll");
-    core_paths[0] = path1;
-    core_paths[1] = path2;
-    core_paths[2] = path3;
-
-    for (const wchar_t* p : core_paths) {
-        if (p && GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES) {
-            HMODULE hMod = LoadModuleFromPath(p);
-            if (hMod) {
-                ResolveUpstreamFunctions(hMod, true);  // is_d3d12core = true
-                return;
-            }
-        }
-    }
-
-    // 3. <shim_dir>\d3d12_orig.dll
+    // 2. <shim_dir>\d3d12_orig.dll
     wchar_t orig_path[MAX_PATH];
     wcscpy_s(orig_path, shim_dir);
     wcscat_s(orig_path, L"\\d3d12_orig.dll");
     if (GetFileAttributesW(orig_path) != INVALID_FILE_ATTRIBUTES) {
         HMODULE hMod = LoadModuleFromPath(orig_path);
-        if (hMod) {
+        if (hMod && hMod != g_hSelfModule) {  // Never resolve to ourselves
             ResolveUpstreamFunctions(hMod, false);
             return;
         }
     }
 
-    // 4. %SystemRoot%\System32\d3d12.dll
+    // 3. %SystemRoot%\System32\d3d12.dll
+    // Microsoft's System32\d3d12.dll natively implements Agility SDK and
+    // automatically loads the game's <exe_dir>\D3D12\D3D12Core.dll under the hood.
     wchar_t sys_dir[MAX_PATH];
     GetSystemDirectoryW(sys_dir, MAX_PATH);
     wchar_t sys_path[MAX_PATH];
@@ -200,7 +169,7 @@ void InitializeUpstreamModule() {
     wcscat_s(sys_path, L"\\d3d12.dll");
 
     HMODULE hMod = LoadModuleFromPath(sys_path);
-    if (hMod) {
+    if (hMod && hMod != g_hSelfModule) {  // Never resolve to ourselves
         ResolveUpstreamFunctions(hMod, false);
         return;
     }
@@ -415,16 +384,12 @@ HRESULT WINAPI Hook_D3D12CreateDevice(
 // Called from assembly trampolines on first use of any export
 // Must be extern "C" so assembly can call it
 extern "C" void EnsureUpstreamInitialized() {
-    static std::once_flag init_flag;
-    std::call_once(init_flag, []() {
-        // DisableThreadLibraryCalls is safe here - called after DLL_PROCESS_ATTACH
-        // Note: We can't get hModule here, but DisableThreadLibraryCalls is optional
-        InitializeUpstreamModule();
-    });
+    // Use the SHARED init flag so all paths converge on one initialization
+    std::call_once(g_upstream_init_flag, InitializeUpstreamModule);
 }
 
 // ============================================================================
-// DllMain
+// DllMain - MINIMAL per audit: only capture hModule + DisableThreadLibraryCalls
 // ============================================================================
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved) {
@@ -433,80 +398,11 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
             // Capture this module's handle for directory resolution
             g_hSelfModule = hModule;
 
+            // Disable thread notifications - safe in DllMain
             DisableThreadLibraryCalls(hModule);
-            // Early init: system d3d12.dll is already loaded by OS.
-            // GetModuleHandle is safe in DllMain (doesn't take loader lock for existing modules).
-            HMODULE sys_d3d12 = GetModuleHandleW(L"d3d12.dll");
 
-            // Write to a log file to confirm DllMain runs
-            FILE* f = fopen("C:\\ai\\OpenShaderBridge\\d3d12-shim\\build\\shim_dllmain.log", "w");
-            if (f) {
-                fprintf(f, "[SHIM] DllMain: PROCESS_ATTACH\n");
-                fprintf(f, "[SHIM] sys_d3d12 = %p\n", sys_d3d12);
-                fflush(f);
-            }
-
-            if (!sys_d3d12) {
-                if (f) { fprintf(f, "[SHIM] ERROR: sys_d3d12 is NULL\n"); fflush(f); }
-                return FALSE;
-            }
-
-            if (f) { fprintf(f, "[SHIM] Early init starting\n"); fflush(f); }
-
-            // Only populate function pointers, DON'T call LoadLibraryExW
-            g_upstream.hModule = sys_d3d12;
-            g_upstream.is_d3d12core = false;
-
-            auto resolve = [](HMODULE mod, const char* name) -> void* {
-                return reinterpret_cast<void*>(GetProcAddress(mod, name));
-            };
-
-            g_upstream.pfnCreateDevice = reinterpret_cast<UpstreamModule::PFN_D3D12CreateDevice>(resolve(sys_d3d12, "D3D12CreateDevice"));
-            g_upstream.pfnGetInterface = reinterpret_cast<UpstreamModule::PFN_D3D12GetInterface>(resolve(sys_d3d12, "D3D12GetInterface"));
-            g_upstream.pfnGetDebugInterface = reinterpret_cast<UpstreamModule::PFN_D3D12GetDebugInterface>(resolve(sys_d3d12, "D3D12GetDebugInterface"));
-            g_upstream.pfnCoreCreateLayeredDevice = reinterpret_cast<UpstreamModule::PFN_D3D12CoreCreateLayeredDevice>(resolve(sys_d3d12, "D3D12CoreCreateLayeredDevice"));
-            g_upstream.pfnCoreGetLayeredDeviceSize = reinterpret_cast<UpstreamModule::PFN_D3D12CoreGetLayeredDeviceSize>(resolve(sys_d3d12, "D3D12CoreGetLayeredDeviceSize"));
-            g_upstream.pfnCoreRegisterLayers = reinterpret_cast<UpstreamModule::PFN_D3D12CoreRegisterLayers>(resolve(sys_d3d12, "D3D12CoreRegisterLayers"));
-            g_upstream.pfnSerializeRootSignature = reinterpret_cast<UpstreamModule::PFN_D3D12SerializeRootSignature>(resolve(sys_d3d12, "D3D12SerializeRootSignature"));
-            g_upstream.pfnSerializeVersionedRootSignature = reinterpret_cast<UpstreamModule::PFN_D3D12SerializeVersionedRootSignature>(resolve(sys_d3d12, "D3D12SerializeVersionedRootSignature"));
-            g_upstream.pfnCreateRootSignatureDeserializer = reinterpret_cast<UpstreamModule::PFN_D3D12CreateRootSignatureDeserializer>(resolve(sys_d3d12, "D3D12CreateRootSignatureDeserializer"));
-            g_upstream.pfnCreateVersionedRootSignatureDeserializer = reinterpret_cast<UpstreamModule::PFN_D3D12CreateVersionedRootSignatureDeserializer>(resolve(sys_d3d12, "D3D12CreateVersionedRootSignatureDeserializer"));
-            g_upstream.pfnEnableExperimentalFeatures = reinterpret_cast<UpstreamModule::PFN_D3D12EnableExperimentalFeatures>(resolve(sys_d3d12, "D3D12EnableExperimentalFeatures"));
-            g_upstream.pfnDeviceRemovedExtendedData = reinterpret_cast<UpstreamModule::PFN_D3D12DeviceRemovedExtendedData>(resolve(sys_d3d12, "D3D12DeviceRemovedExtendedData"));
-            g_upstream.pfnPIXEventsReplaceBlock = reinterpret_cast<UpstreamModule::PFN_D3D12PIXEventsReplaceBlock>(resolve(sys_d3d12, "D3D12PIXEventsReplaceBlock"));
-            g_upstream.pfnPIXGetThreadInfo = reinterpret_cast<UpstreamModule::PFN_D3D12PIXGetThreadInfo>(resolve(sys_d3d12, "D3D12PIXGetThreadInfo"));
-            g_upstream.pfnPIXNotifyWakeFromFenceSignal = reinterpret_cast<UpstreamModule::PFN_D3D12PIXNotifyWakeFromFenceSignal>(resolve(sys_d3d12, "D3D12PIXNotifyWakeFromFenceSignal"));
-            g_upstream.pfnPIXReportCounter = reinterpret_cast<UpstreamModule::PFN_D3D12PIXReportCounter>(resolve(sys_d3d12, "D3D12PIXReportCounter"));
-            g_upstream.pfnGetBehaviorValue = reinterpret_cast<UpstreamModule::PFN_GetBehaviorValue>(resolve(sys_d3d12, "GetBehaviorValue"));
-            g_upstream.pfnSetAppCompatStringPointer = reinterpret_cast<UpstreamModule::PFN_SetAppCompatStringPointer>(resolve(sys_d3d12, "SetAppCompatStringPointer"));
-
-            // Populate trampoline function pointers
-            #define SET_ORIG(name) g_orig_##name = reinterpret_cast<void*>(GetProcAddress(sys_d3d12, #name))
-            SET_ORIG(D3D12CoreCreateLayeredDevice);
-            SET_ORIG(D3D12CoreGetLayeredDeviceSize);
-            SET_ORIG(D3D12CoreRegisterLayers);
-            SET_ORIG(D3D12CreateDevice);
-            SET_ORIG(D3D12CreateRootSignatureDeserializer);
-            SET_ORIG(D3D12CreateVersionedRootSignatureDeserializer);
-            SET_ORIG(D3D12DeviceRemovedExtendedData);
-            SET_ORIG(D3D12EnableExperimentalFeatures);
-            SET_ORIG(D3D12GetDebugInterface);
-            SET_ORIG(D3D12GetInterface);
-            SET_ORIG(D3D12PIXEventsReplaceBlock);
-            SET_ORIG(D3D12PIXGetThreadInfo);
-            SET_ORIG(D3D12PIXNotifyWakeFromFenceSignal);
-            SET_ORIG(D3D12PIXReportCounter);
-            SET_ORIG(D3D12SerializeRootSignature);
-            SET_ORIG(D3D12SerializeVersionedRootSignature);
-            SET_ORIG(GetBehaviorValue);
-            SET_ORIG(SetAppCompatStringPointer);
-            #undef SET_ORIG
-
-            if (f) {
-                fprintf(f, "[SHIM] g_orig_D3D12CreateDevice = %p\n", g_orig_D3D12CreateDevice);
-                fprintf(f, "[SHIM] Early init complete\n");
-                fclose(f);
-            }
+            // NOTHING ELSE: no GetModuleHandleW, no GetProcAddress, no fopen under loader lock!
+            // Upstream initialization happens lazily on first export call.
             break;
         }
         case DLL_PROCESS_DETACH:

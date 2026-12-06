@@ -536,6 +536,7 @@ extern "C" HRESULT WINAPI Hook_D3D12CoreCreateLayeredDevice(
     REFIID riid,
     void** ppDevice
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnCoreCreateLayeredDevice) return E_FAIL;
     return g_upstream.pfnCoreCreateLayeredDevice(pDevice, Level, NumLayers, pLayerCreateConfig, riid, ppDevice);
 }
@@ -547,6 +548,7 @@ extern "C" HRESULT WINAPI Hook_D3D12CoreGetLayeredDeviceSize(
     const void* pLayerCreateConfig,
     SIZE_T* pSize
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnCoreGetLayeredDeviceSize) return E_FAIL;
     return g_upstream.pfnCoreGetLayeredDeviceSize(pDevice, Level, NumLayers, pLayerCreateConfig, pSize);
 }
@@ -556,6 +558,7 @@ extern "C" HRESULT WINAPI Hook_D3D12CoreRegisterLayers(
     const void* pLayerCreateConfig,
     IUnknown** ppLayers
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnCoreRegisterLayers) return E_FAIL;
     return g_upstream.pfnCoreRegisterLayers(NumLayers, pLayerCreateConfig, ppLayers);
 }
@@ -566,6 +569,7 @@ extern "C" HRESULT WINAPI Hook_D3D12CreateRootSignatureDeserializer(
     REFIID riid,
     void** ppRootSignatureDeserializer
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnCreateRootSignatureDeserializer) return E_FAIL;
     return g_upstream.pfnCreateRootSignatureDeserializer(pSrcData, SrcDataSizeInBytes, riid, ppRootSignatureDeserializer);
 }
@@ -576,6 +580,7 @@ extern "C" HRESULT WINAPI Hook_D3D12CreateVersionedRootSignatureDeserializer(
     REFIID riid,
     void** ppRootSignatureDeserializer
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnCreateVersionedRootSignatureDeserializer) return E_FAIL;
     return g_upstream.pfnCreateVersionedRootSignatureDeserializer(pSrcData, SrcDataSizeInBytes, riid, ppRootSignatureDeserializer);
 }
@@ -584,6 +589,7 @@ extern "C" HRESULT WINAPI Hook_D3D12DeviceRemovedExtendedData(
     REFIID riid,
     void** ppDeviceRemovedExtendedData
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnDeviceRemovedExtendedData) return E_FAIL;
     return g_upstream.pfnDeviceRemovedExtendedData(riid, ppDeviceRemovedExtendedData);
 }
@@ -594,6 +600,7 @@ extern "C" HRESULT WINAPI Hook_D3D12EnableExperimentalFeatures(
     const void** pConfigurationStructs,
     UINT* pConfigurationStructSizes
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnEnableExperimentalFeatures) return E_FAIL;
     return g_upstream.pfnEnableExperimentalFeatures(NumFeatures, pIIDs, pConfigurationStructs, pConfigurationStructSizes);
 }
@@ -602,6 +609,7 @@ extern "C" HRESULT WINAPI Hook_D3D12GetDebugInterface(
     REFIID riid,
     void** ppvDebug
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnGetDebugInterface) return E_FAIL;
     return g_upstream.pfnGetDebugInterface(riid, ppvDebug);
 }
@@ -611,6 +619,7 @@ extern "C" HRESULT WINAPI Hook_D3D12GetInterface(
     REFIID riid,
     void** ppv
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnGetInterface) return E_FAIL;
     return g_upstream.pfnGetInterface(rclsid, riid, ppv);
 }
@@ -620,6 +629,7 @@ extern "C" HRESULT WINAPI Hook_D3D12PIXEventsReplaceBlock(
     const void* pData,
     UINT DataSize
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnPIXEventsReplaceBlock) return E_FAIL;
     return g_upstream.pfnPIXEventsReplaceBlock(GpuVirtualAddress, pData, DataSize);
 }
@@ -630,6 +640,7 @@ extern "C" HRESULT WINAPI Hook_D3D12PIXGetThreadInfo(
     UINT64* pGpuVirtualAddressStart,
     UINT64* pGpuVirtualAddressEnd
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnPIXGetThreadInfo) return E_FAIL;
     return g_upstream.pfnPIXGetThreadInfo(pThreadId, pContextId, pGpuVirtualAddressStart, pGpuVirtualAddressEnd);
 }
@@ -637,6 +648,7 @@ extern "C" HRESULT WINAPI Hook_D3D12PIXGetThreadInfo(
 extern "C" HRESULT WINAPI Hook_D3D12PIXNotifyWakeFromFenceSignal(
     UINT64 FenceValue
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnPIXNotifyWakeFromFenceSignal) return E_FAIL;
     return g_upstream.pfnPIXNotifyWakeFromFenceSignal(FenceValue);
 }
@@ -644,6 +656,7 @@ extern "C" HRESULT WINAPI Hook_D3D12PIXNotifyWakeFromFenceSignal(
 extern "C" HRESULT WINAPI Hook_D3D12PIXReportCounter(
     UINT64 CounterValue
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnPIXReportCounter) return E_FAIL;
     return g_upstream.pfnPIXReportCounter(CounterValue);
 }
@@ -654,6 +667,7 @@ extern "C" HRESULT WINAPI Hook_D3D12SerializeRootSignature(
     ID3DBlob** ppBlob,
     ID3DBlob** ppErrorBlob
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnSerializeRootSignature) return E_FAIL;
     return g_upstream.pfnSerializeRootSignature(pRootSignatureDesc, Version, ppBlob, ppErrorBlob);
 }
@@ -663,6 +677,7 @@ extern "C" HRESULT WINAPI Hook_D3D12SerializeVersionedRootSignature(
     ID3DBlob** ppBlob,
     ID3DBlob** ppErrorBlob
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnSerializeVersionedRootSignature) return E_FAIL;
     return g_upstream.pfnSerializeVersionedRootSignature(pRootSignatureDesc, ppBlob, ppErrorBlob);
 }
@@ -672,6 +687,7 @@ extern "C" HRESULT WINAPI Hook_GetBehaviorValue(
     void* pValue,
     UINT32 ValueSize
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnGetBehaviorValue) return E_FAIL;
     return g_upstream.pfnGetBehaviorValue(BehaviorId, pValue, ValueSize);
 }
@@ -679,6 +695,7 @@ extern "C" HRESULT WINAPI Hook_GetBehaviorValue(
 extern "C" HRESULT WINAPI Hook_SetAppCompatStringPointer(
     const wchar_t* pString
 ) {
+    EnsureUpstreamInitialized();
     if (!g_upstream.pfnSetAppCompatStringPointer) return E_FAIL;
     return g_upstream.pfnSetAppCompatStringPointer(pString);
 }

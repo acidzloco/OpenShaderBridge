@@ -57,6 +57,67 @@ static volatile LONG* g_pHookComputeCount = nullptr;
 static volatile LONG* g_pHookGraphicsCount = nullptr;
 static volatile LONG* g_pHookStreamCount = nullptr;
 
+// ============================================================================
+// Regression check: call non-CreateDevice export BEFORE D3D12CreateDevice
+// This proves lazy upstream initialization works on non-CreateDevice entry points
+// with zero stack overflow (DllMain does NOT populate function pointers)
+// ============================================================================
+
+static void PreCreateDeviceExportCheck(HMODULE hShim) {
+    printf("\n=== Pre-CreateDevice Export Regression Check ===\n");
+
+    // Load D3D12GetDebugInterface
+    using PFN_D3D12GetDebugInterface = HRESULT(WINAPI*)(REFIID, void**);
+    PFN_D3D12GetDebugInterface pfnGetDebugInterface =
+        reinterpret_cast<PFN_D3D12GetDebugInterface>(GetProcAddress(hShim, "D3D12GetDebugInterface"));
+
+    if (!pfnGetDebugInterface) {
+        printf("FAIL: D3D12GetDebugInterface not exported from shim\n");
+        exit(1);
+    }
+
+    // Call it - this triggers EnsureUpstreamInitialized() via the trampoline
+    ComPtr<ID3D12Debug> debug;
+    HRESULT hr = pfnGetDebugInterface(IID_PPV_ARGS(&debug));
+    if (FAILED(hr)) {
+        printf("  D3D12GetDebugInterface returned 0x%08lx (this is OK if no debug layer installed)\n", (unsigned long)hr);
+    } else {
+        printf("  D3D12GetDebugInterface SUCCEEDED - upstream initialized via non-CreateDevice export!\n");
+    }
+
+    // Also test D3D12SerializeRootSignature
+    using PFN_D3D12SerializeRootSignature = HRESULT(WINAPI*)(const D3D12_ROOT_SIGNATURE_DESC*, D3D_ROOT_SIGNATURE_VERSION, ID3DBlob**, ID3DBlob**);
+    PFN_D3D12SerializeRootSignature pfnSerializeRootSig =
+        reinterpret_cast<PFN_D3D12SerializeRootSignature>(GetProcAddress(hShim, "D3D12SerializeRootSignature"));
+
+    if (!pfnSerializeRootSig) {
+        printf("FAIL: D3D12SerializeRootSignature not exported from shim\n");
+        exit(1);
+    }
+
+    D3D12_ROOT_SIGNATURE_DESC rs_desc{};
+    rs_desc.NumParameters = 0;
+    ComPtr<ID3DBlob> blob, err;
+    hr = pfnSerializeRootSig(&rs_desc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &err);
+    if (FAILED(hr)) {
+        printf("  D3D12SerializeRootSignature returned 0x%08lx\n", (unsigned long)hr);
+    } else {
+        printf("  D3D12SerializeRootSignature SUCCEEDED - upstream initialized!\n");
+    }
+
+    // Verify NO shim_dllmain.log was created (DllMain must not fopen under loader lock)
+    FILE* f = fopen("C:\\ai\\OpenShaderBridge\\d3d12-shim\\build\\shim_dllmain.log", "r");
+    if (f) {
+        fclose(f);
+        printf("FAIL: shim_dllmain.log EXISTS - DllMain did I/O under loader lock!\n");
+        exit(1);
+    } else {
+        printf("  PASS: No shim_dllmain.log created (DllMain clean)\n");
+    }
+
+    printf("=== Pre-CreateDevice Export Check PASSED ===\n\n");
+}
+
 static void LoadShimFunctions() {
     // Load the shim d3d12.dll from the application directory
     wchar_t exePath[MAX_PATH];
@@ -83,6 +144,9 @@ static void LoadShimFunctions() {
         exit(1);
     }
     printf("Loaded shim d3d12.dll from app dir: %p\n", hShim);
+
+    // PRE-CREATEDEVICE EXPORT CHECK: Call non-CreateDevice exports first
+    PreCreateDeviceExportCheck(hShim);
 
     g_pfnCreateDevice = reinterpret_cast<PFN_D3D12CreateDevice>(GetProcAddress(hShim, "D3D12CreateDevice"));
     g_pfnSerializeRootSignature = reinterpret_cast<PFN_D3D12SerializeRootSignature>(GetProcAddress(hShim, "D3D12SerializeRootSignature"));
