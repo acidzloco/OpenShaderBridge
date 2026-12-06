@@ -52,3 +52,21 @@ jobs:
           Write-Host "using $($dxc.FullName)"
           cmake -S d3d12-shim -B d3d12-shim/build -A x64 -DCMAKE_BUILD_TYPE=Release
           cmake --build d3d12-shim/build --config Release --parallel
+
+      - name: Build installer + self-test (best effort - needs the MinGW shim above)
+        # Non-gating for the same reason as the shim step: MSVC cannot assemble the GNU export
+        # trampolines yet, so the DLL this installer embeds may not exist on the runner.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          if (-not (Test-Path d3d12-shim/build/d3d12.dll)) {
+            Get-ChildItem -Recurse -Filter d3d12.dll d3d12-shim | Select-Object -First 1 | ForEach-Object {
+              Copy-Item $_.FullName d3d12-shim/build/d3d12.dll -Force -ErrorAction SilentlyContinue
+            }
+          }
+          if (-not (Test-Path d3d12-shim/build/d3d12.dll)) { Write-Host "no shim built - skipping installer"; exit 0 }
+          cmd /c installer\build.cmd
+          if (-not (Test-Path installer/osb_install.exe)) { throw "installer was not produced" }
+          & installer/osb_install.exe --selftest
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:TEMP\osb_selftest.log"; throw "installer self-test failed" }
+          Get-Content "$env:TEMP\osb_selftest.log"
