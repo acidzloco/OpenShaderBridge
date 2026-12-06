@@ -1,0 +1,56 @@
+name: build
+
+# What this can and cannot prove on a hosted runner:
+#   - it compiles both layers with MinGW/Ninja and runs the DXIL-independent unit test
+#   - it CANNOT run B1/B2/B3, the shim proof matrix or the DXR harnesses: those need dxc/dxil.dll
+#     from an installed Windows SDK plus a real D3D12 device. Green here means "builds and the
+#     parser is correct", nothing more.
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86-64-gcc
+            mingw-w64-x86-64-cmake
+            mingw-w64-x86-64-ninja
+
+      - name: Build dxil-rewriter
+        run: |
+          cmake -S dxil-rewriter -B dxil-rewriter/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+          cmake --build dxil-rewriter/build -j4
+
+      - name: Unit test (ParseDxValVer, no SDK or GPU needed)
+        working-directory: dxil-rewriter
+        run: ./build/bin/osb_test_valver.exe
+
+      - name: Build d3d12-shim (only when a Windows SDK dxc is available)
+        run: |
+          DXC=$(ls "/c/Program Files (x86)/Windows Kits/10/bin"/*/x64/dxc.exe 2>/dev/null | head -1 || true)
+          if [ -z "$DXC" ]; then
+            echo "no SDK dxc.exe on this runner - skipping shim build (it compiles HLSL at build time)"
+            exit 0
+          fi
+          echo "using $DXC"
+          cmake -S d3d12-shim -B d3d12-shim/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ \
+            -DSDK_DXC_PATH="$DXC"
+          cmake --build d3d12-shim/build -j4
