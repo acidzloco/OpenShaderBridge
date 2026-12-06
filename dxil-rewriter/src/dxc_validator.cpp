@@ -134,21 +134,21 @@ struct DxcValidatorImpl {
         create_instance_ = reinterpret_cast<DxcCreateInstanceFn>(reinterpret_cast<void*>(proc));
 
         // Official GUIDs from dxcapi.h (Windows SDK 10.0.26100.0)
-        // CLSID_DxcValidator = {8CA3E215-F728-4CF3-8CDD-88AF917587A1} (class ID for DxcCreateInstance)
-        // IID_IDxcValidator = {A6E82BD2-1FD7-4826-9811-2857E797F49A} (interface ID from CROSS_PLATFORM_UUIDOF)
-        static const GUID CLSID_DxcValidator = {0x8ca3e215, 0xf728, 0x4cf3, {0x8c, 0xdd, 0x88, 0xaf, 0x91, 0x75, 0x87, 0xa1}};
-        static const GUID IID_IDxcValidator = {0xa6e82bd2, 0x1fd7, 0x4826, {0x98, 0x11, 0x28, 0x57, 0xe7, 0x97, 0xf4, 0x9a}};
+        // kCLSID_DxcValidator = {8CA3E215-F728-4CF3-8CDD-88AF917587A1} (class ID for DxcCreateInstance)
+        // kIID_IDxcValidator = {A6E82BD2-1FD7-4826-9811-2857E797F49A} (interface ID from CROSS_PLATFORM_UUIDOF)
+        static const GUID kCLSID_DxcValidator = {0x8ca3e215, 0xf728, 0x4cf3, {0x8c, 0xdd, 0x88, 0xaf, 0x91, 0x75, 0x87, 0xa1}};
+        static const GUID kIID_IDxcValidator = {0xa6e82bd2, 0x1fd7, 0x4826, {0x98, 0x11, 0x28, 0x57, 0xe7, 0x97, 0xf4, 0x9a}};
 
-        HRESULT hr = create_instance_(CLSID_DxcValidator, IID_IDxcValidator, reinterpret_cast<void**>(&validator_));
+        HRESULT hr = create_instance_(kCLSID_DxcValidator, kIID_IDxcValidator, reinterpret_cast<void**>(&validator_));
         if (FAILED(hr) || !validator_) {
             return RewriteResult::ValidatorCreateFailed;
         }
 
-        // Query IID_IDxcVersionInfo to get runtime validator version
+        // Query kIID_IDxcVersionInfo to get runtime validator version
         // {0xb04f5b50, 0x2059, 0x4f12, {0xa8, 0xff, 0xa1, 0xe0, 0xcd, 0xe1, 0xcc, 0x7e}}
-        static const GUID IID_IDxcVersionInfo = {0xb04f5b50, 0x2059, 0x4f12, {0xa8, 0xff, 0xa1, 0xe0, 0xcd, 0xe1, 0xcc, 0x7e}};
+        static const GUID kIID_IDxcVersionInfo = {0xb04f5b50, 0x2059, 0x4f12, {0xa8, 0xff, 0xa1, 0xe0, 0xcd, 0xe1, 0xcc, 0x7e}};
         IDxcVersionInfo* version_info = nullptr;
-        hr = validator_->QueryInterface(IID_IDxcVersionInfo, reinterpret_cast<void**>(&version_info));
+        hr = validator_->QueryInterface(kIID_IDxcVersionInfo, reinterpret_cast<void**>(&version_info));
         if (SUCCEEDED(hr) && version_info) {
             version_info->GetVersion(&validator_version_major_, &validator_version_minor_);
             version_info->Release();
@@ -239,49 +239,49 @@ struct DxcCompilerImpl {
         create_instance_ = reinterpret_cast<DxcCreateInstanceFn>(reinterpret_cast<void*>(proc));
 
         // Official GUIDs from dxcapi.h (Windows SDK 10.0.26100.0) - CROSS_PLATFORM_UUIDOF values
-        // CLSID_DxcLibrary = {6245D6AF-66E0-48FD-80B4-4D271796748C} (CLSID_DxcUtils = CLSID_DxcLibrary)
-        // CLSID_DxcCompiler = {73E22D93-E6CE-47F3-B5BF-F0664F39C1B0}
+        // kCLSID_DxcLibrary = {6245D6AF-66E0-48FD-80B4-4D271796748C} (kCLSID_DxcUtils = kCLSID_DxcLibrary)
+        // kCLSID_DxcCompiler = {73E22D93-E6CE-47F3-B5BF-F0664F39C1B0}
         // CROSS_PLATFORM_UUIDOF(IDxcUtils, "4605C4CB-2019-492A-ADA4-65F20BB7D67F") -- interface ID
-        // CROSS_PLATFORM_UUIDOF(IDxcCompiler3, "228B4687-5A6A-4730-900C-9702B2203F54") -- created via CLSID_DxcCompiler
+        // CROSS_PLATFORM_UUIDOF(IDxcCompiler3, "228B4687-5A6A-4730-900C-9702B2203F54") -- created via kCLSID_DxcCompiler
         // CROSS_PLATFORM_UUIDOF(IDxcContainerBuilder, "334B1F50-2292-4B35-99A1-25588D8C17FE")
-        // CLSID_DxcAssembler = {D728DB68-F903-4F80-94CD-DCCF76EC7151}
+        // kCLSID_DxcAssembler = {D728DB68-F903-4F80-94CD-DCCF76EC7151}
         // CROSS_PLATFORM_UUIDOF(IDxcAssembler, "091F7A26-1C1F-4948-904B-E6E3A8A771D5")
-        static const GUID CLSID_DxcLibrary = {0x6245d6af, 0x66e0, 0x48fd, {0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c}};
-        static const GUID CLSID_DxcUtils = CLSID_DxcLibrary;
-        static const GUID IID_IDxcUtils = {0x4605c4cb, 0x2019, 0x492a, {0xad, 0xa4, 0x65, 0xf2, 0x0b, 0xb7, 0xd6, 0x7f}};
+        static const GUID kCLSID_DxcLibrary = {0x6245d6af, 0x66e0, 0x48fd, {0x80, 0xb4, 0x4d, 0x27, 0x17, 0x96, 0x74, 0x8c}};
+        static const GUID kCLSID_DxcUtils = kCLSID_DxcLibrary;
+        static const GUID kIID_IDxcUtils = {0x4605c4cb, 0x2019, 0x492a, {0xad, 0xa4, 0x65, 0xf2, 0x0b, 0xb7, 0xd6, 0x7f}};
 
-        static const GUID CLSID_DxcCompiler = {0x73e22d93, 0xe6ce, 0x47f3, {0xb5, 0xbf, 0xf0, 0x66, 0x4f, 0x39, 0xc1, 0xb0}};
-        static const GUID IID_IDxcCompiler3 = {0x228b4687, 0x5a6a, 0x4730, {0x90, 0x0c, 0x97, 0x02, 0xb2, 0x20, 0x3f, 0x54}};
+        static const GUID kCLSID_DxcCompiler = {0x73e22d93, 0xe6ce, 0x47f3, {0xb5, 0xbf, 0xf0, 0x66, 0x4f, 0x39, 0xc1, 0xb0}};
+        static const GUID kIID_IDxcCompiler3 = {0x228b4687, 0x5a6a, 0x4730, {0x90, 0x0c, 0x97, 0x02, 0xb2, 0x20, 0x3f, 0x54}};
 
-        static const GUID CLSID_DxcAssembler = {0xd728db68, 0xf903, 0x4f80, {0x94, 0xcd, 0xdc, 0xcf, 0x76, 0xec, 0x71, 0x51}};
-        static const GUID IID_IDxcAssembler = {0x091f7a26, 0x1c1f, 0x4948, {0x90, 0x4b, 0xe6, 0xe3, 0xa8, 0xa7, 0x71, 0xd5}};
+        static const GUID kCLSID_DxcAssembler = {0xd728db68, 0xf903, 0x4f80, {0x94, 0xcd, 0xdc, 0xcf, 0x76, 0xec, 0x71, 0x51}};
+        static const GUID kIID_IDxcAssembler = {0x091f7a26, 0x1c1f, 0x4948, {0x90, 0x4b, 0xe6, 0xe3, 0xa8, 0xa7, 0x71, 0xd5}};
 
-        // Create utils - try CLSID_DxcUtils (which equals CLSID_DxcLibrary)
-        HRESULT hr = create_instance_(CLSID_DxcUtils, IID_IDxcUtils, reinterpret_cast<void**>(&utils_));
+        // Create utils - try kCLSID_DxcUtils (which equals kCLSID_DxcLibrary)
+        HRESULT hr = create_instance_(kCLSID_DxcUtils, kIID_IDxcUtils, reinterpret_cast<void**>(&utils_));
         if (FAILED(hr) || !utils_) {
             // Some versions use the IID as the CLSID
-            hr = create_instance_(IID_IDxcUtils, IID_IDxcUtils, reinterpret_cast<void**>(&utils_));
+            hr = create_instance_(kIID_IDxcUtils, kIID_IDxcUtils, reinterpret_cast<void**>(&utils_));
             if (FAILED(hr) || !utils_) {
                 return RewriteResult::DxcLoadFailed;
             }
         }
 
-        // Get compiler3 via DxcCreateInstance with CLSID_DxcCompiler (per dxcapi.h)
-        hr = create_instance_(CLSID_DxcCompiler, IID_IDxcCompiler3, reinterpret_cast<void**>(&compiler3_));
+        // Get compiler3 via DxcCreateInstance with kCLSID_DxcCompiler (per dxcapi.h)
+        hr = create_instance_(kCLSID_DxcCompiler, kIID_IDxcCompiler3, reinterpret_cast<void**>(&compiler3_));
         if (FAILED(hr) || !compiler3_) {
             return RewriteResult::DxcLoadFailed;
         }
 
         // Get assembler
-        hr = create_instance_(CLSID_DxcAssembler, IID_IDxcAssembler, reinterpret_cast<void**>(&assembler_));
+        hr = create_instance_(kCLSID_DxcAssembler, kIID_IDxcAssembler, reinterpret_cast<void**>(&assembler_));
         if (FAILED(hr) || !assembler_) {
             return RewriteResult::DxcLoadFailed;
         }
 
         // Get container builder for RTS0 preservation
-        static const GUID CLSID_DxcContainerBuilder = {0x334b1f50, 0x2292, 0x4b35, {0x99, 0xa1, 0x25, 0x58, 0x8d, 0x8c, 0x17, 0xfe}};
-        static const GUID IID_IDxcContainerBuilder = {0x334b1f50, 0x2292, 0x4b35, {0x99, 0xa1, 0x25, 0x58, 0x8d, 0x8c, 0x17, 0xfe}};
-        hr = create_instance_(CLSID_DxcContainerBuilder, IID_IDxcContainerBuilder, reinterpret_cast<void**>(&container_builder_));
+        static const GUID kCLSID_DxcContainerBuilder = {0x334b1f50, 0x2292, 0x4b35, {0x99, 0xa1, 0x25, 0x58, 0x8d, 0x8c, 0x17, 0xfe}};
+        static const GUID kIID_IDxcContainerBuilder = {0x334b1f50, 0x2292, 0x4b35, {0x99, 0xa1, 0x25, 0x58, 0x8d, 0x8c, 0x17, 0xfe}};
+        hr = create_instance_(kCLSID_DxcContainerBuilder, kIID_IDxcContainerBuilder, reinterpret_cast<void**>(&container_builder_));
         // Container builder is optional - not all DXC versions have it
 
         return RewriteResult::Success;
@@ -295,9 +295,9 @@ struct DxcCompilerImpl {
         buffer.Size = blob->GetBufferSize();
         buffer.Encoding = 0;
 
-        static const GUID IID_IDxcOperationResult = {0xcedb484a, 0xd4e9, 0x445a, {0xb9, 0x91, 0xca, 0x21, 0xca, 0x15, 0x7d, 0xc2}};
+        static const GUID kIID_IDxcOperationResult = {0xcedb484a, 0xd4e9, 0x445a, {0xb9, 0x91, 0xca, 0x21, 0xca, 0x15, 0x7d, 0xc2}};
 
-        HRESULT hr = compiler3_->Disassemble(&buffer, IID_IDxcOperationResult, reinterpret_cast<void**>(&result.res));
+        HRESULT hr = compiler3_->Disassemble(&buffer, kIID_IDxcOperationResult, reinterpret_cast<void**>(&result.res));
         if (FAILED(hr) || !result.get()) {
             return "";
         }
@@ -768,7 +768,7 @@ struct DxilRewriter::Impl {
         }
 
         // Step 5: RTS0 preservation - documented limitation
-        // IDxcContainerBuilder requires proper Load/AddPart/SerializeContainer flow with CLSID_DxcContainerBuilder
+        // IDxcContainerBuilder requires proper Load/AddPart/SerializeContainer flow with kCLSID_DxcContainerBuilder
         // {94134294-411f-4574-b4d0-8741e25240d2}. Current test fixtures don't contain RTS0 parts.
         // Embedded RTS0 (root table stream) is NOT preserved in rewritten containers.
 
