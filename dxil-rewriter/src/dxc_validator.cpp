@@ -107,6 +107,8 @@ struct DxcValidatorImpl {
     using DxcCreateInstanceFn = HRESULT(WINAPI*)(const GUID&, const GUID&, void**);
     DxcCreateInstanceFn create_instance_ = nullptr;
     IDxcValidator* validator_ = nullptr;
+    uint32_t validator_version_major_ = 0;
+    uint32_t validator_version_minor_ = 0;
 
     ~DxcValidatorImpl() {
         if (validator_) {
@@ -140,6 +142,16 @@ struct DxcValidatorImpl {
         HRESULT hr = create_instance_(CLSID_DxcValidator, IID_IDxcValidator, reinterpret_cast<void**>(&validator_));
         if (FAILED(hr) || !validator_) {
             return RewriteResult::ValidatorCreateFailed;
+        }
+
+        // Query IID_IDxcVersionInfo to get runtime validator version
+        // {0xb04f5b50, 0x2059, 0x4f12, {0xa8, 0xff, 0xa1, 0xe0, 0xcd, 0xe1, 0xcc, 0x7e}}
+        static const GUID IID_IDxcVersionInfo = {0xb04f5b50, 0x2059, 0x4f12, {0xa8, 0xff, 0xa1, 0xe0, 0xcd, 0xe1, 0xcc, 0x7e}};
+        IDxcVersionInfo* version_info = nullptr;
+        hr = validator_->QueryInterface(IID_IDxcVersionInfo, reinterpret_cast<void**>(&version_info));
+        if (SUCCEEDED(hr) && version_info) {
+            version_info->GetVersion(&validator_version_major_, &validator_version_minor_);
+            version_info->Release();
         }
 
         return RewriteResult::Success;
@@ -714,10 +726,25 @@ struct DxilRewriter::Impl {
             return result;
         }
         if (outcome == WaveSizeRewriteOutcome::NoOpAlreadyCompatible) {
-            // Already at target wave size - just validate the original
-            ValidationResult result = dxc_validator_.Validate(input_blob.get());
+            // Already at target wave size - honest no-op contract: return NoOpAlreadyCompatible with empty validated_blob
+            ValidationResult result;
+            result.result = RewriteResult::NoOpAlreadyCompatible;
             result.wave_size_outcome = WaveSizeRewriteOutcome::NoOpAlreadyCompatible;
+            result.validated_blob.clear();
             return result;
+        }
+
+        // Step 3b: ValVer guard - compare shader's !dx.valver against runtime validator version
+        auto [shader_valver_major, shader_valver_minor] = ParseDxValVer(llvm_ir);
+        if (shader_valver_major > 0 && dxc_validator_.validator_version_major_ > 0) {
+            if (shader_valver_major > dxc_validator_.validator_version_major_ ||
+                (shader_valver_major == dxc_validator_.validator_version_major_ && shader_valver_minor > dxc_validator_.validator_version_minor_)) {
+                ValidationResult result;
+                result.result = RewriteResult::ValVerNewer;
+                result.error_message = "Shader DXIL version (" + std::to_string(shader_valver_major) + "." + std::to_string(shader_valver_minor)
+                    + ") is newer than runtime validator version (" + std::to_string(dxc_validator_.validator_version_major_) + "." + std::to_string(dxc_validator_.validator_version_minor_) + ")";
+                return result;
+            }
         }
 
         // outcome == Changed: proceed with assemble and validate
@@ -846,6 +873,88 @@ RewriteResult DxilRewriter::RewriteWaveSize(const std::string& input_path, const
     fclose(f);
 
     return RewriteResult::Success;
+}
+
+// Parse !dx.valver metadata from LLVM IR
+// Returns pair of (major, minor) or (0, 0) if not found
+// Handles both direct: !dx.valver = !{i32 M, i32 m}
+// And indirected: !dx.valver = !{!N} where !N = !{i32 M, i32 m}
+std::pair<uint32_t, uint32_t> ParseDxValVer(const std::string& llvm_ir) {
+    // Look for !dx.valver =
+    const std::string search = "!dx.valver = ";
+    size_t pos = llvm_ir.find(search);
+    if (pos == std::string::npos) {
+        return {0, 0};
+    }
+
+    // Find the opening brace
+    size_t brace_open = llvm_ir.find('{', pos);
+    if (brace_open == std::string::npos) return {0, 0};
+
+    // Find the closing brace
+    size_t brace_close = llvm_ir.find('}', brace_open);
+    if (brace_close == std::string::npos) return {0, 0};
+
+    std::string body = llvm_ir.substr(brace_open + 1, brace_close - brace_open - 1);
+
+    // Check if body starts with ! (indirected reference)
+    size_t first_non_ws = body.find_first_not_of(" \t\r\n");
+    if (first_non_ws != std::string::npos && body[first_non_ws] == '!') {
+        // Indirected: !dx.valver = !{!N} -> follow the reference
+        size_t ref_start = first_non_ws + 1;
+        size_t ref_end = ref_start;
+        while (ref_end < body.size() && std::isdigit(body[ref_end])) ref_end++;
+        if (ref_end > ref_start) {
+            std::string node_ref = "!" + body.substr(ref_start, ref_end - ref_start);
+            // Find the node definition: !N = !{i32 M, i32 m}
+            std::string node_def_search = node_ref + " = ";
+            size_t node_def_pos = llvm_ir.find(node_def_search);
+            if (node_def_pos != std::string::npos) {
+                size_t node_brace_open = llvm_ir.find('{', node_def_pos);
+                size_t node_brace_close = llvm_ir.find('}', node_brace_open);
+                if (node_brace_open != std::string::npos && node_brace_close != std::string::npos) {
+                    std::string node_body = llvm_ir.substr(node_brace_open + 1, node_brace_close - node_brace_open - 1);
+                    // Parse i32 M, i32 m from node_body
+                    uint32_t major = 0, minor = 0;
+                    int count = 0;
+                    size_t vpos = 0;
+                    while ((vpos = node_body.find("i32 ", vpos)) != std::string::npos && count < 2) {
+                        size_t vstart = vpos + 4;
+                        size_t vend = vstart;
+                        while (vend < node_body.size() && std::isdigit(node_body[vend])) vend++;
+                        if (vend > vstart) {
+                            uint32_t val = std::stoul(node_body.substr(vstart, vend - vstart));
+                            if (count == 0) major = val;
+                            else minor = val;
+                            count++;
+                        }
+                        vpos = vend;
+                    }
+                    if (count >= 2) return {major, minor};
+                }
+            }
+        }
+    } else {
+        // Direct: !dx.valver = !{i32 M, i32 m}
+        uint32_t major = 0, minor = 0;
+        int count = 0;
+        size_t vpos = 0;
+        while ((vpos = body.find("i32 ", vpos)) != std::string::npos && count < 2) {
+            size_t vstart = vpos + 4;
+            size_t vend = vstart;
+            while (vend < body.size() && std::isdigit(body[vend])) vend++;
+            if (vend > vstart) {
+                uint32_t val = std::stoul(body.substr(vstart, vend - vstart));
+                if (count == 0) major = val;
+                else minor = val;
+                count++;
+            }
+            vpos = vend;
+        }
+        if (count >= 2) return {major, minor};
+    }
+
+    return {0, 0};
 }
 
 } // namespace dxil

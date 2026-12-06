@@ -233,6 +233,12 @@ int RunRewrite(const CliOptions& opts) {
     std::vector<uint8_t> container_copy = container;
 
     dxil::ValidationResult result = rewriter.RewriteWaveSizeInMemory(std::move(container_copy));
+    if (result.result == dxil::RewriteResult::NoOpAlreadyCompatible) {
+        printf("OK: NoOpAlreadyCompatible - shader already at target WaveSize %u\n", opts.target_wave_size);
+        printf("  (honest no-op: empty validated_blob, no file written)\n");
+        printf("\n=== REWRITE PASSED (NoOp) ===\n");
+        return 0;
+    }
     if (result.result != dxil::RewriteResult::Success) {
         printf("ERROR: Rewrite failed: %s\n", result.error_message.c_str());
         return 1;
@@ -300,6 +306,12 @@ int RunFull(const CliOptions& opts) {
 
     // Step B3: Rewrite
     dxil::ValidationResult result = rewriter.RewriteWaveSizeInMemory(std::move(container_copy));
+    if (result.result == dxil::RewriteResult::NoOpAlreadyCompatible) {
+        printf("OK: NoOpAlreadyCompatible - shader already at target WaveSize %u\n", opts.target_wave_size);
+        printf("  (honest no-op: empty validated_blob, no file written)\n");
+        printf("\n=== FULL PIPELINE PASSED (NoOp) ===\n");
+        return 0;
+    }
     if (result.result != dxil::RewriteResult::Success) {
         printf("ERROR: Rewrite failed: %s\n", result.error_message.c_str());
         return 1;

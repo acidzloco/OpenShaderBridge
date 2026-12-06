@@ -16,22 +16,12 @@ namespace dxil {
 // Container parsing (kept for PSV0/RTS0 inspection in B2/B3)
 // ============================================================================
 
-// DXBC container header (legacy) - 36 bytes, offsets at 0x24
-struct DxbcContainerHeader {
-    uint32_t fourcc;        // 0x00: "DXBC"
-    uint8_t hash[16];       // 0x04: Hash
-    uint32_t version;       // 0x14: Version
-    uint32_t flags;         // 0x18: Flags
-    uint32_t num_chunks;    // 0x1C: Number of chunks (parts)
-    uint32_t total_size;    // 0x20: Total size
-};
-
-// DXIL container header - 32 bytes, offsets at 0x20
+// DXIL/DXBC container header - 32 bytes, offsets at 0x20 (per STATE.md verified on w64.dxil/w32.dxil)
 struct DxilContainerHeader {
-    uint32_t fourcc;        // 0x00: "DXIL"
+    uint32_t fourcc;        // 0x00: "DXIL" or "DXBC"
     uint8_t hash[16];       // 0x04: Hash
     uint32_t version;       // 0x14: Version
-    uint32_t num_parts;     // 0x18: Number of parts
+    uint32_t num_parts;     // 0x18: Number of parts (DXIL) / num_chunks (DXBC)
     uint32_t total_size;    // 0x1C: Total size
 };
 
@@ -40,25 +30,15 @@ bool ParseContainer(const uint8_t* data, size_t size, ContainerHeader* out_hdr) 
 
     uint32_t fourcc = *reinterpret_cast<const uint32_t*>(data);
 
-    if (fourcc == kDxbcFourCC) {
-        // DXBC format: 36-byte header
-        if (size < 36) return false;
-        const DxbcContainerHeader* dxbc_hdr = reinterpret_cast<const DxbcContainerHeader*>(data);
-        out_hdr->fourcc = dxbc_hdr->fourcc;
-        std::memcpy(out_hdr->hash, dxbc_hdr->hash, 16);
-        out_hdr->version = dxbc_hdr->version;
-        out_hdr->num_parts = dxbc_hdr->num_chunks;
-        out_hdr->total_size = dxbc_hdr->total_size;
-        return true;
-    } else if (fourcc == kDxilFourCC) {
-        // DXIL format: 32-byte header
+    if (fourcc == kDxilFourCC || fourcc == kDxbcFourCC) {
+        // DXIL/DXBC format: 32-byte header (both use same layout for our purposes)
         if (size < 32) return false;
-        const DxilContainerHeader* dxil_hdr = reinterpret_cast<const DxilContainerHeader*>(data);
-        out_hdr->fourcc = dxil_hdr->fourcc;
-        std::memcpy(out_hdr->hash, dxil_hdr->hash, 16);
-        out_hdr->version = dxil_hdr->version;
-        out_hdr->num_parts = dxil_hdr->num_parts;
-        out_hdr->total_size = dxil_hdr->total_size;
+        const DxilContainerHeader* hdr = reinterpret_cast<const DxilContainerHeader*>(data);
+        out_hdr->fourcc = hdr->fourcc;
+        std::memcpy(out_hdr->hash, hdr->hash, 16);
+        out_hdr->version = hdr->version;
+        out_hdr->num_parts = hdr->num_parts;
+        out_hdr->total_size = hdr->total_size;
         return true;
     }
     return false;

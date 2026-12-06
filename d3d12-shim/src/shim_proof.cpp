@@ -642,7 +642,14 @@ DWORD WINAPI StressThreadProc(LPVOID param) {
         bool expected_pass = use_clean;
         bool actual_pass = SUCCEEDED(hr);
 
-        if (actual_pass == expected_pass) {
+        // For unsafe shaders, only E_INVALIDARG is an expected failure
+        bool expected_fail = !use_clean && hr == E_INVALIDARG;
+
+        // DEBUG
+        // printf("  [STRESS iter=%d] %s shader hr=0x%08x, expected_fail=%d, actual_pass=%d, expected_pass=%d\n",
+        //        iter, use_clean ? "clean" : "unsafe", (unsigned)hr, expected_fail, actual_pass, expected_pass);
+
+        if (actual_pass == expected_pass || expected_fail) {
             if (actual_pass) {
                 // Execute and verify
                 ComPtr<ID3D12CommandAllocator> alloc;
@@ -666,6 +673,7 @@ DWORD WINAPI StressThreadProc(LPVOID param) {
 
                 void* mapped = nullptr;
                 D3D12_RESOURCE_DESC rb_desc = uav_buffer->GetDesc();
+                rb_desc.Flags = D3D12_RESOURCE_FLAG_NONE;  // Clear UAV flag for readback
                 D3D12_HEAP_PROPERTIES rb_props{};
                 rb_props.Type = D3D12_HEAP_TYPE_READBACK;
                 rb_props.CreationNodeMask = 1;
@@ -702,9 +710,15 @@ DWORD WINAPI StressThreadProc(LPVOID param) {
                     for (int i = 0; i < 64; ++i) if (d[i] != (uint32_t)i) { verify = false; break; }
                     readback->Unmap(0, nullptr);
 
-                    if (verify) data->pass_count->fetch_add(1);
-                    else data->fail_count->fetch_add(1);
+                    if (verify) {
+                        // printf("  [STRESS iter=%d] clean shader VERIFIED OK\n", iter);
+                        data->pass_count->fetch_add(1);
+                    } else {
+                        // printf("  [STRESS iter=%d] clean shader VERIFY FAILED (data mismatch)\n", iter);
+                        data->fail_count->fetch_add(1);
+                    }
                 } else {
+                    // printf("  [STRESS iter=%d] clean shader READBACK CREATE FAILED\n", iter);
                     data->fail_count->fetch_add(1);
                 }
             } else {
@@ -834,7 +848,7 @@ bool Test_NativeWave32(ID3D12Device* device, ID3D12CommandQueue* queue, const ch
 
     D3D12_RESOURCE_DESC buf_desc{};
     buf_desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    buf_desc.Width = 32 * sizeof(uint32_t);  // Wave32 only has 32 threads
+    buf_desc.Width = 64 * sizeof(uint32_t);  // 2 thread groups * 32 threads = 64 threads total
     buf_desc.Height = 1;
     buf_desc.DepthOrArraySize = 1;
     buf_desc.MipLevels = 1;
@@ -868,7 +882,7 @@ bool Test_NativeWave32(ID3D12Device* device, ID3D12CommandQueue* queue, const ch
     device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, alloc.Get(), pso.Get(), IID_PPV_ARGS(&cmd));
     cmd->SetComputeRootSignature(root_sig.Get());
     cmd->SetComputeRootUnorderedAccessView(0, uav_buffer->GetGPUVirtualAddress());
-    cmd->Dispatch(1, 1, 1);  // 1 thread group = 32 threads
+    cmd->Dispatch(2, 1, 1);  // 2 thread groups * 32 threads = 64 threads total
     cmd->Close();
     ID3D12CommandList* lists[] = { cmd.Get() };
     queue->ExecuteCommandLists(1, lists);
@@ -881,7 +895,7 @@ bool Test_NativeWave32(ID3D12Device* device, ID3D12CommandQueue* queue, const ch
     WaitForSingleObject(event, INFINITE);
     CloseHandle(event);
 
-    return VerifyUAVOutput(device, queue, uav_buffer.Get(), 32, label);
+    return VerifyUAVOutput(device, queue, uav_buffer.Get(), 64, label);
 }
 
 // ============================================================================

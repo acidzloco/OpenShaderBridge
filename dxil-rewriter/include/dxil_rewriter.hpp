@@ -66,6 +66,7 @@ enum class RewriteResult : int32_t {
     NoWaveSizeTag = -13,
     WrongShape = -14,
     NoOpAlreadyCompatible = -15,
+    ValVerNewer = -16,  // dxil.dll validator version or shader DXIL version is newer than expected (unsupported feature set)
 };
 
 // WaveSize rewrite outcome
@@ -147,6 +148,9 @@ public:
     // For testing: get utils
     IDxcUtils* GetUtilsForTest();
 
+    // Get utils (public)
+    IDxcUtils* GetUtils() { return GetUtilsForTest(); }
+
 private:
     struct Impl;
     std::unique_ptr<Impl> pimpl_;
@@ -159,5 +163,9 @@ std::vector<uint8_t> RebuildContainer(const ContainerHeader& hdr, const std::vec
 bool PatchPsv0WaveLaneFields(std::vector<uint8_t>& psv0_payload, uint32_t new_wave_size);
 const PartInfo* FindPart(const uint8_t* data, size_t size, uint32_t fourcc);
 const uint8_t* GetPartData(const uint8_t* data, size_t size, const PartInfo* part, bool is_dxbc);
+
+// Parse !dx.valver metadata from LLVM IR
+// Returns pair of (major, minor) or (0, 0) if not found
+std::pair<uint32_t, uint32_t> ParseDxValVer(const std::string& llvm_ir);
 
 } // namespace dxil

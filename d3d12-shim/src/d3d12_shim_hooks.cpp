@@ -69,9 +69,9 @@ Psv0GateResult CheckPSV0Gate(const void* dxil_data, SIZE_T dxil_size) {
         uint32_t max_wave = *reinterpret_cast<const uint32_t*>(psv0_payload + 0x18);
 
         // RayQuery (cs_6_5) shaders have min_wave=0, max_wave=0xFFFFFFFF (unbounded)
-        // These do NOT support Wave32 - block them at the gate
+        // These do NOT support Wave32 - SKIP them (they'll fail validation properly downstream)
         if (min_wave == 0 && max_wave == 0xFFFFFFFF) {
-            return Psv0GateResult::PROCEED_TO_REWRITE;  // Let deny-list / validator catch it (will be refused)
+            return Psv0GateResult::SKIP_PSV32;  // RayQuery: skip, don't rewrite
         }
 
         // Only skip if PSV0 EXPLICITLY declares Wave32 support (max_wave >= 32 AND not unbounded)

@@ -87,6 +87,12 @@ int main(int argc, char* argv[]) {
     // Rewrite WaveSize 64 -> 32 using the COPY
     dxil::ValidationResult result = rewriter.RewriteWaveSizeInMemory(std::move(container_copy));
 
+    if (result.result == dxil::RewriteResult::NoOpAlreadyCompatible) {
+        printf("OK: NoOpAlreadyCompatible - shader already at target WaveSize 32\n");
+        printf("  (honest no-op: empty validated_blob, no file written)\n");
+        printf("\n=== B3 PASSED (NoOp) ===\n");
+        return 0;
+    }
     if (result.result != dxil::RewriteResult::Success) {
         printf("FAIL: RewriteWaveSizeInMemory failed: %s\n", result.error_message.c_str());
         printf("  Result code: %d\n", static_cast<int>(result.result));

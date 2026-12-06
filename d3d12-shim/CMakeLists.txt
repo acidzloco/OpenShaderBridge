@@ -15,14 +15,8 @@ set(WINDOWS_SDK_LIB "C:/Program Files (x86)/Windows Kits/10/Lib/10.0.26100.0")
 link_directories(${WINDOWS_SDK_LIB}/um/x64)
 
 # ==================== dxil-rewriter dependency ====================
-# Use the already-built dxil-rewriter from ../dxil-rewriter
-set(DXIL_REWRITER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../dxil-rewriter")
-set(DXIL_REWRITER_LIB_DIR "${DXIL_REWRITER_DIR}/build/lib")
-set(DXIL_REWRITER_INCLUDE_DIR "${DXIL_REWRITER_DIR}/include")
-
-if(NOT EXISTS "${DXIL_REWRITER_LIB_DIR}/libosb_dxil_rewriter.a" AND NOT EXISTS "${DXIL_REWRITER_LIB_DIR}/osb_dxil_rewriter.lib")
-    message(FATAL_ERROR "dxil-rewriter not built. Build ../dxil-rewriter first.")
-endif()
+# Link dxil-rewriter as a CMake target for proper dependency tracking
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../dxil-rewriter" "${CMAKE_CURRENT_BINARY_DIR}/dxil-rewriter" EXCLUDE_FROM_ALL)
 
 # ==================== Generate export .def + tail-call trampolines ====================
 # Extract exports from system d3d12.dll at configure time
@@ -68,7 +62,7 @@ target_include_directories(osb_d3d12_shim PRIVATE
 )
 
 target_link_libraries(osb_d3d12_shim PRIVATE
-    ${DXIL_REWRITER_LIB_DIR}/libosb_dxil_rewriter.a
+    osb_dxil_rewriter
     bcrypt
     version
 )
