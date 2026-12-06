@@ -64,7 +64,6 @@ jobs:
           if (-not (Test-Path d3d12-shim/build/d3d12.dll)) { Write-Host "no shim built - skipping installer"; exit 0 }
           cmd /c installer\build.cmd
           if (-not (Test-Path installer/osb_install.exe)) { throw "installer was not produced" }
-          $log = Join-Path $PWD "osb_selftest.log"
-          & installer/osb_install.exe --selftest $log
-          if ($LASTEXITCODE -ne 0) { Get-Content $log; throw "installer self-test failed with exit code $LASTEXITCODE" }
-          Get-Content $log
+          if (-not (Test-Path installer/osb_install_c.exe)) { throw "console selftest binary was not produced" }
+          & installer/osb_install_c.exe --selftest
+          if ($LASTEXITCODE -ne 0) { throw "installer self-test failed with exit code $LASTEXITCODE" }

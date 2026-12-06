@@ -5,14 +5,16 @@ Windows 10/11 install — no runtime to download). The shim DLL is embedded as a
 installer is one file you can move anywhere.
 
 ```
-installer/build.cmd            builds installer/osb_install.exe (needs d3d12-shim/build/d3d12.dll)
-installer/osb_install.exe      GUI: pick the game exe, Check, Install
+installer/build.cmd              builds both exes (needs d3d12-shim/build/d3d12.dll)
+installer/osb_install.exe        GUI: pick the game exe, Check, Install
+installer/osb_install_c.exe      same source, console target — for --selftest and CI, so results
+                                 land on stdout instead of a log path nobody can predict
 ```
 
 ## Headless modes (used by tests and CI, because a GUI cannot be audited automatically)
 
 ```
-osb_install.exe --selftest                      # 12 checks, writes %TEMP%\osb_selftest.log
+osb_install_c.exe --selftest                  # 12 checks, prints PASS/FAIL to stdout
 osb_install.exe --check     <game.exe>          # runs every refusal check, changes nothing
 osb_install.exe --install   <game.exe> [--clear-precache]
 osb_install.exe --uninstall <manifest.json> [--clear-precache]

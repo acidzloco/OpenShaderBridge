@@ -31,7 +31,21 @@ if errorlevel 1 (
   echo BUILD FAILED
   exit /b 1
 )
+
+rem Console flavour of the same source, for CI and auditors: the self-test output lands on stdout
+rem instead of a file path nobody can predict. The GUI build stays the shipping artifact.
+"%CSC%" /nologo /target:exe /platform:x64 /optimize+ ^
+  /out:"%~dp0osb_install_c.exe" ^
+  /resource:"%SHIM%",shim.bin ^
+  /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
+  "%~dp0src\osb_install.cs"
+
+if errorlevel 1 (
+  echo CONSOLE BUILD FAILED
+  exit /b 1
+)
 echo.
-echo Built: %~dp0osb_install.exe
-echo Self-test:  osb_install.exe --selftest
+echo Built: %~dp0osb_install.exe  (GUI)
+echo        %~dp0osb_install_c.exe  (console, for --selftest and CI)
+echo Self-test:  osb_install_c.exe --selftest
 endlocal
