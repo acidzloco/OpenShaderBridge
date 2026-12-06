@@ -24,11 +24,15 @@ jobs:
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
-          update: true
-          install: >-
-            mingw-w64-x86-64-gcc
-            mingw-w64-x86-64-cmake
-            mingw-w64-x86-64-ninja
+          update: false
+
+      # Two-stage on purpose: the base upgrade can leave the mingw64 repo DB unsynced,
+      # which produces "target not found: mingw-w64-x86-64-gcc" from the installer step.
+      - name: Sync package databases
+        run: pacman -Syu --noconfirm
+
+      - name: Install toolchain
+        run: pacman -S --noconfirm --needed mingw-w64-x86-64-gcc mingw-w64-x86-64-cmake mingw-w64-x86-64-ninja
 
       - name: Build dxil-rewriter
         run: |
