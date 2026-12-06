@@ -12,6 +12,7 @@
 #include <memory>
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 using Microsoft::WRL::ComPtr;
 
@@ -43,12 +44,12 @@ std::vector<uint8_t> ReadFile(const char* path) {
     return data;
 }
 
-void WritePPM(const char* path, uint32_t w, uint32_t h, const uint32_t* pixels) {
+void WritePPM(const char* path, uint32_t w, uint32_t h, std::function<uint32_t(uint32_t, uint32_t)> getPixel) {
     FILE* f = fopen(path, "wb");
     fprintf(f, "P6\n%u %u\n255\n", w, h);
     for (uint32_t y = 0; y < h; ++y) {
         for (uint32_t x = 0; x < w; ++x) {
-            uint32_t p = pixels[y * w + x];
+            uint32_t p = getPixel(x, y);
             fputc(p & 0xFF, f);
             fputc((p >> 8) & 0xFF, f);
             fputc((p >> 16) & 0xFF, f);
@@ -775,11 +776,16 @@ int main() {
     // 8. Readback + Assertions
     // --------------------------------------------------------------------
     readbackStaging->Map(0, nullptr, &mapped);
-    uint32_t* pixels = static_cast<uint32_t*>(mapped);
+    uint8_t* rowBase = static_cast<uint8_t*>(mapped);
+    UINT64 readbackRowPitch = footprint.Footprint.RowPitch;
+
+    auto GetPixel = [&](uint32_t x, uint32_t y) -> uint32_t {
+        return *reinterpret_cast<uint32_t*>(rowBase + y * readbackRowPitch + x * 4);
+    };
 
     // Assertions
-    uint32_t corner = pixels[0]; // (0, 0)
-    uint32_t center = pixels[128 * W + 128]; // (128, 128)
+    uint32_t corner = GetPixel(0, 0);
+    uint32_t center = GetPixel(128, 128);
 
     uint8_t corner_r = corner & 0xFF, corner_g = (corner >> 8) & 0xFF, corner_b = (corner >> 16) & 0xFF, corner_a = (corner >> 24) & 0xFF;
     uint8_t center_r = center & 0xFF, center_g = (center >> 8) & 0xFF, center_b = (center >> 16) & 0xFF, center_a = (center >> 24) & 0xFF;
@@ -804,7 +810,7 @@ int main() {
     uint32_t hitCount = 0;
     for (uint32_t y = 0; y < H; ++y) {
         for (uint32_t x = 0; x < W; ++x) {
-            if (pixels[y * W + x] != missColor) hitCount++;
+            if (GetPixel(x, y) != missColor) hitCount++;
         }
     }
     double hitPct = double(hitCount) * 100.0 / double(W * H);
@@ -814,9 +820,12 @@ int main() {
         pass = false;
     }
 
-    readbackStaging->Unmap(0, nullptr);
+    // Write PPM BEFORE Unmap (pixels pointer invalid after Unmap)
+    WritePPM("dxr_triangle.ppm", W, H, [&](uint32_t x, uint32_t y) -> uint32_t {
+        return GetPixel(x, y);
+    });
 
-    WritePPM("dxr_triangle.ppm", W, H, pixels);
+    readbackStaging->Unmap(0, nullptr);
 
     if (pass) {
         printf("\n=== R1 PASSED ===\n");

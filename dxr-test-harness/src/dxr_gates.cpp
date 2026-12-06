@@ -9,6 +9,8 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include <cstdlib>
+#include <windows.h>
 
 using Microsoft::WRL::ComPtr;
 
@@ -16,6 +18,10 @@ using Microsoft::WRL::ComPtr;
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "d3dcompiler.lib")
+
+#ifndef DXC_EXE_PATH
+#define DXC_EXE_PATH "dxc.exe"
+#endif
 
 inline void PrintHR(const char* label, HRESULT hr) {
     printf("%-50s 0x%08lx  %s\n", label, (unsigned long)hr, SUCCEEDED(hr) ? "S_OK" : "FAILED");
@@ -31,6 +37,80 @@ std::vector<uint8_t> ReadFile(const char* path) {
     fread(data.data(), 1, size, f);
     fclose(f);
     return data;
+}
+
+bool CompileHLSL(const char* hlsl, const char* target, const char* entry, const char* includeDir,
+                 const char* outputPath, const char* dxcPath, char* tempHlslPath, char* tempDxilPath) {
+    // Write temp HLSL to temp directory
+    char tmpDir[MAX_PATH];
+    if (GetTempPathA(MAX_PATH, tmpDir) == 0) {
+        strcpy(tmpDir, ".");
+    }
+
+    char hlslFile[MAX_PATH];
+    GetTempFileNameA(tmpDir, "osb", 0, hlslFile);
+
+    strcpy(tempHlslPath, hlslFile);
+
+    FILE* f = fopen(hlslFile, "w");
+    if (!f) return false;
+    fputs(hlsl, f);
+    fclose(f);
+
+    // Determine output file for dxc
+    char dxilFile[MAX_PATH];
+    bool useTempDxil = false;
+    if (outputPath && outputPath[0]) {
+        strcpy(dxilFile, outputPath);
+        strcpy(tempDxilPath, outputPath);
+    } else {
+        GetTempFileNameA(tmpDir, "osb", 0, dxilFile);
+        char* dot = strrchr(dxilFile, '.');
+        if (dot) strcpy(dot, ".dxil");
+        strcpy(tempDxilPath, dxilFile);
+        useTempDxil = true;
+    }
+
+    // Build command line - must include executable name when lpApplicationName is NULL
+    char cmdline[4096];
+    snprintf(cmdline, sizeof(cmdline), "\"%s\" -T %s -E %s -I \"%s\" -Fo \"%s\" \"%s\"",
+             dxcPath, target, entry, includeDir, dxilFile, hlslFile);
+
+    STARTUPINFOA si = { 0 };
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = { 0 };
+    BOOL ok = CreateProcessA(
+        NULL,           // lpApplicationName (use command line)
+        cmdline,        // lpCommandLine (full command including executable)
+        NULL,           // lpProcessAttributes
+        NULL,           // lpThreadAttributes
+        FALSE,          // bInheritHandles
+        0,              // dwCreationFlags
+        NULL,           // lpEnvironment
+        NULL,           // lpCurrentDirectory (use current process dir)
+        &si,
+        &pi
+    );
+
+    if (!ok) {
+        DeleteFileA(hlslFile);
+        if (useTempDxil) DeleteFileA(dxilFile);
+        return false;
+    }
+
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD exitCode = 0;
+    GetExitCodeProcess(pi.hProcess, &exitCode);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+
+    // Clean up temp hlsl file
+    DeleteFileA(hlslFile);
+
+    // NOTE: Do NOT delete temp dxil file here - caller needs to read it
+    // Caller is responsible for cleanup via tempDxilPath
+
+    return (exitCode == 0);
 }
 
 int main() {
@@ -53,6 +133,18 @@ int main() {
     D3D12_FEATURE_DATA_D3D12_OPTIONS5 opts5{};
     device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opts5, sizeof(opts5));
     printf("RaytracingTier: %u\n", (unsigned)opts5.RaytracingTier);
+
+    char dxcPath[MAX_PATH];
+    GetCurrentDirectoryA(MAX_PATH, dxcPath);
+    strcat(dxcPath, "\\dxc.exe");
+
+    char tempHlslPath[MAX_PATH];
+    char tempDxilPath[MAX_PATH];
+    char includeDir[MAX_PATH];
+    GetCurrentDirectoryA(MAX_PATH, includeDir);
+    strcat(includeDir, "\\shaders");
+
+    bool allPassed = true;
 
     // =====================================================================
     // R2a: RayQuery probe (cs_6_5)
@@ -78,28 +170,13 @@ int main() {
                                    "}";
 
     auto compileAndTest = [&](const char* hlsl, const char* label, const char* target) -> HRESULT {
-        // Write temp HLSL to current directory (avoids cmd.exe quoting issues with temp path)
-        char tmpPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, tmpPath);
-        strcat(tmpPath, "\\probe.hlsl");
-        FILE* f = fopen(tmpPath, "w");
-        fputs(hlsl, f);
-        fclose(f);
-
-        // Compile with dxc.exe
-        char cmd[2048];
-        char dxilPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, dxilPath);
-        strcat(dxilPath, "\\probe.dxil");
-        char cwd[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, cwd);
-        // Use full path to local dxc.exe copy
-        snprintf(cmd, sizeof(cmd), "\"%s\\dxc.exe\" -T %s -E main -I C:/ai/OpenShaderBridge/dxr-test-harness/shaders -Fo %s %s", cwd, target, dxilPath, tmpPath);
-        if (system(cmd) != 0) {
+        if (!CompileHLSL(hlsl, target, "main", includeDir, nullptr, dxcPath, tempHlslPath, tempDxilPath)) {
+            printf("Compile failed for %s\n", label);
             return E_FAIL;
         }
 
-        auto dxil = ReadFile(dxilPath);
+        auto dxil = ReadFile(tempDxilPath);
+        DeleteFileA(tempDxilPath);
 
         // Root signature: [0] Root SRV, [1] UAV
         D3D12_ROOT_PARAMETER rp[2] = {};
@@ -133,48 +210,38 @@ int main() {
     HRESULT hr_control = compileAndTest(control_cs_hlsl, "R2a CONTROL (cs_6_5 no RayQuery)", "cs_6_5");
     HRESULT hr_test = compileAndTest(rayquery_cs_hlsl, "R2a TEST   (cs_6_5 + RayQuery)", "cs_6_5");
 
+    bool r2a_passed = false;
     if (SUCCEEDED(hr_control) && FAILED(hr_test)) {
         printf("-> RayQuery REJECTED as expected on Tier 1.0\n");
+        r2a_passed = true;
     } else if (SUCCEEDED(hr_test)) {
         printf("-> RayQuery ACCEPTED (unexpected on Tier 1.0!)\n");
     } else {
         printf("-> Control failed - cannot attribute result\n");
     }
+    allPassed = allPassed && r2a_passed;
 
     // =====================================================================
     // R2b: cs_6_6 + [WaveSize(64)] probe (compute shaders)
     // =====================================================================
     printf("\n--- R2b: cs_6_6 + [WaveSize(64)] (compute) ---\n");
 
-    // Control: lib_6_6 compute WITHOUT [WaveSize(64)]
+    // Control: cs_6_6 compute WITHOUT [WaveSize(64)]
     const char* control_lib_hlsl = "RWStructuredBuffer<uint> g_output : register(u0);\n"
                                    "[shader(\"compute\")] [numthreads(1,1,1)] void main() { g_output[0] = 42; }";
 
-    // Test: lib_6_6 compute WITH [WaveSize(64)]
+    // Test: cs_6_6 compute WITH [WaveSize(64)]
     const char* wavesize64_lib_hlsl = "RWStructuredBuffer<uint> g_output : register(u0);\n"
                                       "[shader(\"compute\")] [WaveSize(64)] [numthreads(1,1,1)] void main() { g_output[0] = 42; }";
 
     auto compileLibComputeAndTest = [&](const char* hlsl, const char* label, const char* target) -> HRESULT {
-        char tmpPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, tmpPath);
-        strcat(tmpPath, "\\probe_lib.hlsl");
-        FILE* f = fopen(tmpPath, "w");
-        fputs(hlsl, f);
-        fclose(f);
-
-        char cmd[2048];
-        char dxilPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, dxilPath);
-        strcat(dxilPath, "\\probe_lib.dxil");
-        char cwd[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, cwd);
-        // Use cs_6_6 target instead of lib_6_6 for compute shaders
-        snprintf(cmd, sizeof(cmd), "\"%s\\dxc.exe\" -T cs_6_6 -E main -I C:/ai/OpenShaderBridge/dxr-test-harness/shaders -Fo %s %s", cwd, dxilPath, tmpPath);
-        if (system(cmd) != 0) {
+        if (!CompileHLSL(hlsl, target, "main", includeDir, nullptr, dxcPath, tempHlslPath, tempDxilPath)) {
+            printf("Compile failed for %s\n", label);
             return E_FAIL;
         }
 
-        auto dxil = ReadFile(dxilPath);
+        auto dxil = ReadFile(tempDxilPath);
+        DeleteFileA(tempDxilPath);
 
         // Root signature: [0] UAV
         D3D12_ROOT_PARAMETER rp[1] = {};
@@ -205,14 +272,16 @@ int main() {
     HRESULT hr_lib_control = compileLibComputeAndTest(control_lib_hlsl, "R2b CONTROL (cs_6_6 no WaveSize)", "cs_6_6");
     HRESULT hr_lib_test = compileLibComputeAndTest(wavesize64_lib_hlsl, "R2b TEST   (cs_6_6 + [WaveSize(64)])", "cs_6_6");
 
+    bool r2b_passed = false;
     if (SUCCEEDED(hr_lib_control) && FAILED(hr_lib_test)) {
         printf("-> [WaveSize(64)] REJECTED as expected on Pascal\n");
+        r2b_passed = true;
     } else if (SUCCEEDED(hr_lib_test)) {
         printf("-> [WaveSize(64)] ACCEPTED (unexpected!)\n");
     } else {
         printf("-> Control failed - cannot attribute result\n");
     }
-    printf("(Note: tested via cs_6_6 target which supports compute shaders)\n");
+    allPassed = allPassed && r2b_passed;
 
     // =====================================================================
     // R2c: lib_6_6 + [WaveSize(64)] on raygen (full RT pipeline)
@@ -244,24 +313,13 @@ int main() {
                                      "[shader(\"miss\")] void Miss(inout Payload p) { p.color = float4(0,0,0,1); }\n"
                                      "[shader(\"closesthit\")] void CH(inout Payload p, in BuiltInTriangleIntersectionAttributes a) { p.color = float4(1,1,1,1); }";
 
-    // First test: compile-time rejection
+    // Compile-time rejection test
     auto testRTCompile = [&](const char* hlsl, const char* label, bool expectFail) -> bool {
-        char tmpPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, tmpPath);
-        strcat(tmpPath, "\\probe_rt.hlsl");
-        FILE* f = fopen(tmpPath, "w");
-        fputs(hlsl, f);
-        fclose(f);
-
-        char cmd[2048];
-        char dxilPath[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, dxilPath);
-        strcat(dxilPath, "\\probe_rt.dxil");
-        char cwd[MAX_PATH];
-        GetCurrentDirectoryA(MAX_PATH, cwd);
-        snprintf(cmd, sizeof(cmd), "\"%s\\dxc.exe\" -T lib_6_6 -E RayGen -E Miss -E CH -I C:/ai/OpenShaderBridge/dxr-test-harness/shaders -Fo %s %s", cwd, dxilPath, tmpPath);
-        int result = system(cmd);
-        bool failed = (result != 0);
+        char localHlslPath[MAX_PATH];
+        char localDxilPath[MAX_PATH];
+        bool success = CompileHLSL(hlsl, "lib_6_6", "RayGen", includeDir, nullptr, dxcPath, localHlslPath, localDxilPath);
+        // CompileHLSL returns true on success (exit code 0)
+        bool failed = !success;
         if (expectFail && failed) {
             printf("%-50s  COMPILE_REJECTED (expected)\n", label);
             return true;
@@ -269,7 +327,7 @@ int main() {
             printf("%-50s  COMPILE_OK\n", label);
             return true;
         } else {
-            printf("%-50s  COMPILE_UNEXPECTED (result=%d)\n", label, result);
+            printf("%-50s  COMPILE_UNEXPECTED (compile_succeeded=%d)\n", label, success);
             return false;
         }
     };
@@ -277,14 +335,17 @@ int main() {
     bool control_ok = testRTCompile(control_rt_hlsl, "R2c CONTROL (lib_6_6 no WaveSize)", false);
     bool test_failed = testRTCompile(wavesize64_rt_hlsl, "R2c TEST   (lib_6_6 + [WaveSize(64)] raygen)", true);
 
+    bool r2c_passed = false;
     if (control_ok && test_failed) {
         printf("-> [WaveSize(64)] on raygen REJECTED at COMPILE TIME (not even a valid HLSL construct)\n");
+        r2c_passed = true;
     } else if (!control_ok) {
         printf("-> Control failed - cannot attribute result\n");
     } else {
         printf("-> Unexpected: [WaveSize(64)] on raygen was accepted at compile time\n");
     }
+    allPassed = allPassed && r2c_passed;
 
     printf("\n=== R2 COMPLETE ===\n");
-    return 0;
+    return allPassed ? 0 : 1;
 }
