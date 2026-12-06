@@ -20,7 +20,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Configure dxil-rewriter
         run: cmake -S dxil-rewriter -B dxil-rewriter/build -A x64 -DCMAKE_BUILD_TYPE=Release
