@@ -8,6 +8,9 @@ OpenShaderBridge is a multi-milestone project that validates DirectX 12 compatib
 
 > "Never leave an old-school OG behind" — this toolkit exists to keep Pascal-era GPUs relevant in modern D3D12 workflows.
 
+Built by one human and three AI agents with deliberately separated roles — whoever writes the code
+does not sign off on the measurements. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 ## Milestones
 
 | Milestone | Component | Language | Status |
