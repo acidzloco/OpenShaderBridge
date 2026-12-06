@@ -26,6 +26,12 @@ Measured findings live in [`docs/pascal-wave-gate.md`](docs/pascal-wave-gate.md)
 actually does with `[WaveSize(64)]` compute shaders, the container mechanics, and field telemetry
 from a shipping Unreal Engine 5 title.
 
+**Related work:** the measurements were submitted as
+[nvdriver-windows issue #5](https://github.com/nvdriver/nvdriver-windows/issues/5) — an open-source
+WDDM driver project that is the only place the runtime-vs-UMD question can be answered properly.
+See also [`nvdriver/nvdriver`](https://github.com/nvdriver/nvdriver) (Linux) and
+[`nvdriver/nvdriver-windows`](https://github.com/nvdriver/nvdriver-windows) (Windows).
+
 > **Milestone 1 (shader-inspector) is Beta** — Full binary DXIL container parsing (Layer 1) now implemented in dxil-rewriter; shader-inspector parses text disassembly only (`dxc -Fc` output, `.dxil.txt`, `.spv.txt`).
 
 ### 1. shader-inspector (Rust CLI)
