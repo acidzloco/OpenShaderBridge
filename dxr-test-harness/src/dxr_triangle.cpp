@@ -357,7 +357,12 @@ int main() {
     // --------------------------------------------------------------------
     printf("Reading DXIL...\n");
     fflush(stdout);
-    auto dxil = ReadFile("shaders/dxr_triangle.dxil");
+
+#ifndef DXR_TRIANGLE_DXIL_PATH
+#define DXR_TRIANGLE_DXIL_PATH "shaders/dxr_triangle.dxil"
+#endif
+
+    auto dxil = ReadFile(DXR_TRIANGLE_DXIL_PATH);
     printf("OK: DXIL read (%zu bytes)\n", dxil.size());
     fflush(stdout);
 
@@ -604,32 +609,18 @@ int main() {
     rbDesc.SampleDesc.Count = 1;
     rbDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     rbDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
-    // Use DEFAULT heap for CopyTextureRegion destination (needs COPY_DEST state)
-    D3D12_HEAP_PROPERTIES rbDefaultHeap{};
-    rbDefaultHeap.Type = D3D12_HEAP_TYPE_DEFAULT;
-    rbDefaultHeap.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-    rbDefaultHeap.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-    rbDefaultHeap.CreationNodeMask = 0;
-    rbDefaultHeap.VisibleNodeMask = 0;
-    HRESULT hr_rb = device5->CreateCommittedResource(&rbDefaultHeap, D3D12_HEAP_FLAG_NONE, &rbDesc,
+    // Single READBACK heap buffer - no intermediate staging needed
+    D3D12_HEAP_PROPERTIES rbHeap{};
+    rbHeap.Type = D3D12_HEAP_TYPE_READBACK;
+    rbHeap.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+    rbHeap.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+    rbHeap.CreationNodeMask = 1;
+    rbHeap.VisibleNodeMask = 1;
+    HRESULT hr_rb = device5->CreateCommittedResource(&rbHeap, D3D12_HEAP_FLAG_NONE, &rbDesc,
         D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&readback));
     printf("Create readback buffer hr=0x%08lx\n", (unsigned long)hr_rb);
     fflush(stdout);
     ThrowIfFailed(hr_rb, "Create readback buffer");
-
-    // Staging buffer for CPU readback (UPLOAD heap)
-    ComPtr<ID3D12Resource> readbackStaging;
-    D3D12_HEAP_PROPERTIES rbStagingHeap{};
-    rbStagingHeap.Type = D3D12_HEAP_TYPE_UPLOAD;
-    rbStagingHeap.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-    rbStagingHeap.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-    rbStagingHeap.CreationNodeMask = 0;
-    rbStagingHeap.VisibleNodeMask = 0;
-    HRESULT hr_rbs = device5->CreateCommittedResource(&rbStagingHeap, D3D12_HEAP_FLAG_NONE, &rbDesc,
-        D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&readbackStaging));
-    printf("Create readback staging buffer hr=0x%08lx\n", (unsigned long)hr_rbs);
-    fflush(stdout);
-    ThrowIfFailed(hr_rbs, "Create readback staging buffer");
 
     printf("Creating UAV descriptor heap...\n");
     fflush(stdout);
@@ -745,12 +736,6 @@ int main() {
     barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
     cmdList4->ResourceBarrier(1, &barrier);
 
-    // Copy from DEFAULT heap readback buffer to UPLOAD heap staging buffer
-    printf("Recording CopyBufferRegion (readback -> staging)...\n");
-    fflush(stdout);
-    cmdList4->CopyBufferRegion(readbackStaging.Get(), 0, readback.Get(), 0, totalBytes);
-    printf("OK: CopyBufferRegion\n");
-    fflush(stdout);
 
     printf("Closing command list...\n");
     fflush(stdout);
@@ -775,7 +760,7 @@ int main() {
     // --------------------------------------------------------------------
     // 8. Readback + Assertions
     // --------------------------------------------------------------------
-    readbackStaging->Map(0, nullptr, &mapped);
+    readback->Map(0, nullptr, &mapped);
     uint8_t* rowBase = static_cast<uint8_t*>(mapped);
     UINT64 readbackRowPitch = footprint.Footprint.RowPitch;
 
@@ -825,7 +810,7 @@ int main() {
         return GetPixel(x, y);
     });
 
-    readbackStaging->Unmap(0, nullptr);
+    readback->Unmap(0, nullptr);
 
     if (pass) {
         printf("\n=== R1 PASSED ===\n");

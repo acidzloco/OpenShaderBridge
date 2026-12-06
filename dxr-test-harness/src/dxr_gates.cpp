@@ -134,15 +134,33 @@ int main() {
     device5->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &opts5, sizeof(opts5));
     printf("RaytracingTier: %u\n", (unsigned)opts5.RaytracingTier);
 
+    // Use CMake-provided DXC_EXE_PATH (absolute path to build-dir or SDK dxc.exe)
+    // Allow OSB_DXC_PATH env override for flexibility
     char dxcPath[MAX_PATH];
-    GetCurrentDirectoryA(MAX_PATH, dxcPath);
-    strcat(dxcPath, "\\dxc.exe");
+    const char* dxcEnv = getenv("OSB_DXC_PATH");
+#ifndef DXC_EXE_PATH
+#define DXC_EXE_PATH "dxc.exe"
+#endif
+    if (dxcEnv && dxcEnv[0]) {
+        strncpy(dxcPath, dxcEnv, MAX_PATH - 1);
+        dxcPath[MAX_PATH - 1] = '\0';
+    } else {
+        strncpy(dxcPath, DXC_EXE_PATH, MAX_PATH - 1);
+        dxcPath[MAX_PATH - 1] = '\0';
+    }
 
     char tempHlslPath[MAX_PATH];
     char tempDxilPath[MAX_PATH];
     char includeDir[MAX_PATH];
-    GetCurrentDirectoryA(MAX_PATH, includeDir);
-    strcat(includeDir, "\\shaders");
+    const char* includeEnv = getenv("OSB_INCLUDE_DIR");
+    if (includeEnv && includeEnv[0]) {
+        strncpy(includeDir, includeEnv, MAX_PATH - 1);
+        includeDir[MAX_PATH - 1] = '\0';
+    } else {
+        // Default to build-dir/shaders (where CMake puts compiled shaders)
+        GetCurrentDirectoryA(MAX_PATH, includeDir);
+        strcat(includeDir, "\\shaders");
+    }
 
     bool allPassed = true;
 

@@ -67,7 +67,7 @@ set(DXR_TRIANGLE_DXIL "${CMAKE_CURRENT_BINARY_DIR}/shaders/dxr_triangle.dxil")
 add_custom_command(
     OUTPUT ${DXR_TRIANGLE_DXIL}
     COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/shaders"
-    COMMAND ${DXC_EXECUTABLE} -T lib_6_3 -E RayGen -E Miss -E CH -I "${CMAKE_CURRENT_SOURCE_DIR}/shaders" -Fo ${DXR_TRIANGLE_DXIL} ${DXR_TRIANGLE_HLSL}
+    COMMAND ${DXC_EXECUTABLE} -T lib_6_3 -I "${CMAKE_CURRENT_SOURCE_DIR}/shaders" -Fo ${DXR_TRIANGLE_DXIL} ${DXR_TRIANGLE_HLSL}
     DEPENDS ${DXR_TRIANGLE_HLSL}
     COMMENT "Compiling dxr_triangle.hlsl to DXIL (lib_6_3)"
     VERBATIM
