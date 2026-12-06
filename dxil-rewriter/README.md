@@ -47,7 +47,7 @@ Validated & Signed Output Container
 | RTX 3080 | Ampere | 12_2 | 32 | ✓ | ✓ | Compatible |
 | RTX 4090 | Ada | 12_2 | 32 | ✓ | ✓ | Compatible |
 
-**Key finding:** D3D12 refuses `[WaveSize(64)]` with `E_INVALIDARG` on Pascal because the device's lanes are fixed at 32 and 64 falls outside `[32,32]` — correct behaviour, not a limitation to lift. Rewriting only the declared wave-size metadata to 32 (NumThreads unchanged, container re-signed) yields a shader the same driver accepts and executes correctly; this matters because several shipping UE5 compute shaders declare `WaveSize(64)` while using no wave intrinsics. The range form `[WaveSize(16,64)]` is accepted for the same reason. See [../../docs/pascal-wave-gate.md](../../docs/pascal-wave-gate.md) for full measurements.
+**Key finding:** D3D12 refuses `[WaveSize(64)]` with `E_INVALIDARG` on Pascal because the device's lanes are fixed at 32 and 64 falls outside `[32,32]` — correct behaviour, not a limitation to lift. Rewriting only the declared wave-size metadata to 32 (NumThreads unchanged, container re-signed) yields a shader the same driver accepts and executes correctly; this matters because several shipping UE5 compute shaders declare `WaveSize(64)` while using no wave intrinsics. The range form `[WaveSize(16,64)]` is accepted for the same reason. See [../docs/pascal-wave-gate.md](../docs/pascal-wave-gate.md) for full measurements.
 
 **Critical**: Do NOT patch PSV0 +0x28 (`NumThreads=(64,1,1)`). That is thread-group size, not wave size.
 
