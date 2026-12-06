@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
-project(osb_d3d12_shim LANGUAGES CXX ASM)
+project(osb_d3d12_shim LANGUAGES CXX)
+
+# The GNU .S trampolines need the ASM language; MSVC has no gas, and enabling ASM under MSVC makes
+# CMake apply MSVC_RUNTIME_LIBRARY to MASM and fail at generate time. MSVC uses the ml64 path below.
+if(NOT MSVC)
+    enable_language(ASM)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,13 +35,15 @@ file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 set(GEN_EXPORTS_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/gen_exports.py")
 set(EXPORTS_DEF "${CMAKE_CURRENT_BINARY_DIR}/d3d12_exports.def")
 set(TRAMPOLINES_S "${CMAKE_CURRENT_BINARY_DIR}/d3d12_trampolines.S")
+set(TRAMPOLINES_ASM "${CMAKE_CURRENT_BINARY_DIR}/d3d12_trampolines.asm")
+set(EXPORTS_DEF_MSVC "${CMAKE_CURRENT_BINARY_DIR}/d3d12_exports_msvc.def")
 set(EXPORTS_OBJ "${CMAKE_CURRENT_BINARY_DIR}/d3d12_exports.obj")
 
 # Python script to generate .def and .S from live PE
 add_custom_command(
-    OUTPUT ${EXPORTS_DEF} ${TRAMPOLINES_S}
-    COMMAND ${Python3_EXECUTABLE} ${GEN_EXPORTS_SCRIPT} "C:/Windows/System32/d3d12.dll" ${EXPORTS_DEF} ${TRAMPOLINES_S}
-    COMMENT "Generating d3d12_exports.def and d3d12_trampolines.S from system d3d12.dll"
+    OUTPUT ${EXPORTS_DEF} ${TRAMPOLINES_S} ${TRAMPOLINES_ASM} ${EXPORTS_DEF_MSVC}
+    COMMAND ${Python3_EXECUTABLE} ${GEN_EXPORTS_SCRIPT} "C:/Windows/System32/d3d12.dll" ${EXPORTS_DEF} ${TRAMPOLINES_S} ${TRAMPOLINES_ASM} ${EXPORTS_DEF_MSVC}
+    COMMENT "Generating d3d12_exports.def and tail-call trampolines (.S for gas, .asm for MASM)"
     VERBATIM
 )
 
@@ -48,7 +56,7 @@ add_custom_command(
     VERBATIM
 )
 
-add_custom_target(gen_d3d12_exports DEPENDS ${EXPORTS_DEF} ${TRAMPOLINES_S} ${EXPORTS_OBJ})
+add_custom_target(gen_d3d12_exports DEPENDS ${EXPORTS_DEF} ${EXPORTS_DEF_MSVC} ${TRAMPOLINES_S} ${TRAMPOLINES_ASM} ${EXPORTS_OBJ})
 
 # ==================== Shim DLL ====================
 add_library(osb_d3d12_shim SHARED
@@ -58,8 +66,11 @@ add_library(osb_d3d12_shim SHARED
     src/d3d12_shim_rewriter.cpp
     src/d3d12_shim_cache.cpp
     src/d3d12_shim_log.cpp
-    ${TRAMPOLINES_S}
 )
+
+if(NOT MSVC)
+    target_sources(osb_d3d12_shim PRIVATE ${TRAMPOLINES_S})
+endif()
 
 target_include_directories(osb_d3d12_shim PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}
@@ -95,6 +106,27 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_link_libraries(osb_d3d12_shim PRIVATE ${EXPORTS_OBJ})
     # Static link MinGW runtime to avoid dependency on libgcc_s_seh-1.dll, libstdc++-6.dll, libwinpthread-1.dll
     target_link_options(osb_d3d12_shim PRIVATE -static-libgcc -static-libstdc++ -static)
+endif()
+
+if(MSVC)
+    # MSVC has no gas. Assemble the generated trampolines with ml64 into an object and link it,
+    # mirroring the MinGW dlltool path. Enabling the ASM_MASM language instead makes CMake fail:
+    # "MSVC_RUNTIME_LIBRARY value 'MultiThreadedDLL' not known for this ASM compiler".
+    get_filename_component(MSVC_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    find_program(ML64_EXE NAMES ml64.exe HINTS "${MSVC_BIN_DIR}" REQUIRED)
+    set(TRAMPOLINES_OBJ "${CMAKE_CURRENT_BINARY_DIR}/d3d12_trampolines.obj")
+    add_custom_command(
+        OUTPUT ${TRAMPOLINES_OBJ}
+        COMMAND "${ML64_EXE}" /nologo /c /Fo${TRAMPOLINES_OBJ} ${TRAMPOLINES_ASM}
+        DEPENDS ${TRAMPOLINES_ASM}
+        COMMENT "Assembling export trampolines with ml64"
+        VERBATIM
+    )
+    target_sources(osb_d3d12_shim PRIVATE ${TRAMPOLINES_OBJ})
+    # CMake's DEF_FILE property expects the file to exist at generate time and this one is produced
+    # by a custom command, so pass /DEF explicitly. Without it the DLL exports only the
+    # __declspec(dllexport) symbols (4 of them) and every forwarded d3d12 export goes missing.
+    target_link_options(osb_d3d12_shim PRIVATE "/DEF:${EXPORTS_DEF_MSVC}")
 endif()
 
 add_dependencies(osb_d3d12_shim gen_d3d12_exports)

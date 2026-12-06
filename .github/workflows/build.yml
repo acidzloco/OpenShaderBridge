@@ -37,11 +37,9 @@ jobs:
           & $exe.FullName
           if ($LASTEXITCODE -ne 0) { throw "osb_test_valver failed with exit code $LASTEXITCODE" }
 
-      - name: Build d3d12-shim (best effort - MinGW-only today)
-        # Non-gating on purpose: the proxy ships its exports as GNU .S tail-call trampolines,
-        # which MSVC cannot assemble. Building it here still surfaces C++ errors early, but a
-        # failure in this step does not fail the workflow until the trampolines are ported.
-        continue-on-error: true
+      - name: Build d3d12-shim
+        # Gating since the export trampolines are generated for both toolchains (.S for gas,
+        # .asm assembled by ml64 for MSVC). Skipped only when the runner lacks a SDK dxc.
         shell: pwsh
         run: |
           $dxc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\dxc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -53,10 +51,9 @@ jobs:
           cmake -S d3d12-shim -B d3d12-shim/build -A x64 -DCMAKE_BUILD_TYPE=Release
           cmake --build d3d12-shim/build --config Release --parallel
 
-      - name: Build installer + self-test (best effort - needs the MinGW shim above)
-        # Non-gating for the same reason as the shim step: MSVC cannot assemble the GNU export
-        # trampolines yet, so the DLL this installer embeds may not exist on the runner.
-        continue-on-error: true
+      - name: Build installer + self-test
+        # Gating: the installer embeds the shim built above and its --selftest covers the refusal
+        # paths (mixed-case System32, x86, anti-cheat fixtures, manifest round-trip).
         shell: pwsh
         run: |
           if (-not (Test-Path d3d12-shim/build/d3d12.dll)) {
