@@ -37,7 +37,11 @@ jobs:
           & $exe.FullName
           if ($LASTEXITCODE -ne 0) { throw "osb_test_valver failed with exit code $LASTEXITCODE" }
 
-      - name: Build d3d12-shim (only when a Windows SDK dxc is available)
+      - name: Build d3d12-shim (best effort - MinGW-only today)
+        # Non-gating on purpose: the proxy ships its exports as GNU .S tail-call trampolines,
+        # which MSVC cannot assemble. Building it here still surfaces C++ errors early, but a
+        # failure in this step does not fail the workflow until the trampolines are ported.
+        continue-on-error: true
         shell: pwsh
         run: |
           $dxc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\dxc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
