@@ -1,10 +1,14 @@
 name: build
 
 # What this can and cannot prove on a hosted runner:
-#   - it compiles both layers with MinGW/Ninja and runs the DXIL-independent unit test
+#   - it compiles dxil-rewriter with MSVC and runs the DXIL-independent unit test
 #   - it CANNOT run B1/B2/B3, the shim proof matrix or the DXR harnesses: those need dxc/dxil.dll
-#     from an installed Windows SDK plus a real D3D12 device. Green here means "builds and the
-#     parser is correct", nothing more.
+#     from an installed Windows SDK plus a real D3D12 device
+#   - green here means "it compiles and the metadata parser is correct", nothing more
+#
+# Build-system note: MSVC, not MSYS2. Local development uses MinGW, but the MSYS2 mirrors were
+# unreliable from CI (mingw64 packages reported as "target not found" after a base upgrade), and a
+# build gate that fails for environmental reasons trains people to ignore it.
 
 on:
   push:
@@ -15,46 +19,32 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: false
-
-      # Sync only (-Sy). A full -Syu replaces pacman and MSYS2 terminates the running shell,
-      # which fails the step; we need the mingw64 package DB, not a base upgrade.
-      - name: Sync package databases
-        run: pacman -Sy --noconfirm
-
-      - name: Install toolchain
-        run: pacman -S --noconfirm --needed mingw-w64-x86-64-gcc mingw-w64-x86-64-cmake mingw-w64-x86-64-ninja
+      - name: Configure dxil-rewriter
+        run: cmake -S dxil-rewriter -B dxil-rewriter/build -A x64 -DCMAKE_BUILD_TYPE=Release
 
       - name: Build dxil-rewriter
-        run: |
-          cmake -S dxil-rewriter -B dxil-rewriter/build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
-          cmake --build dxil-rewriter/build -j4
+        run: cmake --build dxil-rewriter/build --config Release --parallel
 
-      - name: Unit test (ParseDxValVer, no SDK or GPU needed)
+      - name: Unit test (ParseDxValVer - no SDK, no GPU)
+        shell: pwsh
         working-directory: dxil-rewriter
-        run: ./build/bin/osb_test_valver.exe
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter osb_test_valver.exe build | Select-Object -First 1
+          if (-not $exe) { throw "osb_test_valver.exe was not produced" }
+          & $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "osb_test_valver failed with exit code $LASTEXITCODE" }
 
       - name: Build d3d12-shim (only when a Windows SDK dxc is available)
+        shell: pwsh
         run: |
-          DXC=$(ls "/c/Program Files (x86)/Windows Kits/10/bin"/*/x64/dxc.exe 2>/dev/null | head -1 || true)
-          if [ -z "$DXC" ]; then
-            echo "no SDK dxc.exe on this runner - skipping shim build (it compiles HLSL at build time)"
+          $dxc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\dxc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $dxc) {
+            Write-Host "no SDK dxc.exe on this runner - skipping shim build (it compiles HLSL at configure time)"
             exit 0
-          fi
-          echo "using $DXC"
-          cmake -S d3d12-shim -B d3d12-shim/build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ \
-            -DSDK_DXC_PATH="$DXC"
-          cmake --build d3d12-shim/build -j4
+          }
+          Write-Host "using $($dxc.FullName)"
+          cmake -S d3d12-shim -B d3d12-shim/build -A x64 -DCMAKE_BUILD_TYPE=Release
+          cmake --build d3d12-shim/build --config Release --parallel
