@@ -26,10 +26,10 @@ jobs:
           msystem: MINGW64
           update: false
 
-      # Two-stage on purpose: the base upgrade can leave the mingw64 repo DB unsynced,
-      # which produces "target not found: mingw-w64-x86-64-gcc" from the installer step.
+      # Sync only (-Sy). A full -Syu replaces pacman and MSYS2 terminates the running shell,
+      # which fails the step; we need the mingw64 package DB, not a base upgrade.
       - name: Sync package databases
-        run: pacman -Syu --noconfirm
+        run: pacman -Sy --noconfirm
 
       - name: Install toolchain
         run: pacman -S --noconfirm --needed mingw-w64-x86-64-gcc mingw-w64-x86-64-cmake mingw-w64-x86-64-ninja
